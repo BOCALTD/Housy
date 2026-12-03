@@ -74,7 +74,7 @@ const localEnv: CryptoEnv = { enabled: true, busha: { secret: "sk_test", sandbox
 const deps = (env: CryptoEnv, now = new Date()) => ({ env, fetch: fake, now });
 
 before(() => { process.env.BUSHA_WEBHOOK_SECRET = WH; clearPriceCache(); });
-after(async () => { delete process.env.BUSHA_WEBHOOK_SECRET; forgetPlatformConfig(); await prisma.$disconnect(); });
+after(async () => { delete process.env.BUSHA_WEBHOOK_SECRET; await saveCommission((await newPlatformAdmin()).id, { CRYPTO: "0" }); forgetPlatformConfig(); await prisma.$disconnect(); });
 
 async function dealFor(admin: Ctx, label: string) {
   const agent = await addMember(admin, "AGENT", `${label}-ag`);
@@ -109,7 +109,7 @@ test("a seller abroad is paid in USDT straight to its own Tron wallet: found on 
   let p = await row(req.ref);
   assert.equal(p.fiatCurrency, "USD");
   assert.equal(p.fiatMinor, 100_000n);
-  assert.match(p.amountText, /^1000\.000\d{3}$/);
+  assert.match(p.amountText, /^1000\.000[0-9]{0,2}[1-9]$/);
   assert.equal(p.address, TRON_WALLET);
   const buyer = await cryptoPaymentForBuyer(tokenOf(req.link), deps(walletEnv));
   assert.equal(buyer!.status, "AWAITING");
@@ -171,7 +171,7 @@ test("Base USDC: the buyer's transaction ID is checked, waits for confirmations,
   const req = await requestCryptoPayment(admin, deal.id, { kind: "BOOKING_DEPOSIT", amount: "1,600,000", option: "USDC-BASE" }, deps(walletEnv));
   const p = await row(req.ref);
   assert.equal(p.fiatCurrency, "NGN");
-  assert.match(p.amountText, /^1000\.000\d{3}$/, "₦1,600,000 at ₦1,600 per USDC");
+  assert.match(p.amountText, /^1000\.000[0-9]{0,2}[1-9]$/, "₦1,600,000 at ₦1,600 per USDC");
   assert.equal(p.startBlock, 2000n);
 
   await assert.rejects(giveTransactionId(tokenOf(req.link), "not a hash"), /starts with 0x/);

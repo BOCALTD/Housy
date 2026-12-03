@@ -71,9 +71,9 @@ test("commission percentages and the Cloudflare setting", async () => {
   const admin = await newPlatformAdmin();
   await assert.rejects(saveCommission(admin.id, { RENT: "60", INSPECTION: "0", OTHER: "0" }), /more than 50%/);
   await assert.rejects(saveCommission(admin.id, { RENT: "five", INSPECTION: "0", OTHER: "0" }), /Rent: enter a percentage/);
-  await saveCommission(admin.id, { RENT: "5", INSPECTION: "10", OTHER: "2.5" });
-  assert.deepEqual((await platformConfig()).commissionBps, { RENT: 500, INSPECTION: 1000, OTHER: 250, CRYPTO: 0 });
-  await saveCommission(admin.id, { RENT: "0", INSPECTION: "0", OTHER: "0" });
+  await saveCommission(admin.id, { RENT: "5", INSPECTION: "10", OTHER: "2.5", CRYPTO: "1" });
+  assert.deepEqual((await platformConfig()).commissionBps, { RENT: 500, INSPECTION: 1000, OTHER: 250, CRYPTO: 100 });
+  await saveCommission(admin.id, { RENT: "0", INSPECTION: "0", OTHER: "0", CRYPTO: "0" });
   await saveCloudflare(admin.id, true);
   assert.equal((await platformConfig()).trustCloudflare, true);
   await saveCloudflare(admin.id, false);

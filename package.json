@@ -57,5 +57,8 @@
     "prisma": "7.10.1",
     "tsx": "4.19.2",
     "typescript": "5.6.3"
+  },
+  "overrides": {
+    "cross-spawn": "7.1.2"
   }
 }

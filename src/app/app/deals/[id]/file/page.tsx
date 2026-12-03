@@ -12,7 +12,12 @@ import { formatKobo, moneySymbol } from "@/lib/money";
 import { humanize } from "@/lib/labels";
 import { EnumOptions, Field, Flash, Pill, ShowMore, sp, type SP } from "@/components/ui";
 import { cancelAction, decideAction, payAction, proposeAction } from "../../../commissions/actions";
-import { addConversationAction, addDocumentAction, addTaskAction, linkCorrespondenceAction, recordPaymentAction, reversePaymentAction, taskStatusAction } from "./actions";
+import { addConversationAction, addDocumentAction, addTaskAction, cancelCryptoAction, linkCorrespondenceAction, recordPaymentAction, requestCryptoAction, reversePaymentAction, taskStatusAction } from "./actions";
+import { cryptoSetup, dealCryptoPayments } from "@/lib/services/crypto-payments";
+import { optionFor, optionLabel } from "@/lib/crypto-rules";
+import { formatMoney } from "@/lib/regions";
+import { siteOrigin } from "@/lib/origin";
+import { CopyButton } from "@/components/CopyButton";
 
 export const metadata = { title: "Deal file" };
 
@@ -30,6 +35,9 @@ export default async function DealFilePage({ params: paramsP, searchParams: sear
   const com = await getDealCommission(member, deal.id);
   const c = com.commission;
   const hid = <input type="hidden" name="dealId" value={deal.id} />;
+  const [crypto, cryptoRows, origin] = await Promise.all([cryptoSetup(member), dealCryptoPayments(member, deal.id), siteOrigin()]);
+  const newLink = sp(searchParams, "cryptoLink");
+  const shareLink = newLink && /^\/pay\/crypto\/[A-Za-z0-9_-]{20,64}$/.test(newLink) ? `${origin}${newLink}` : "";
   return (
     <div className="stack-lg">
       <div className="stack" style={{ gap: 6 }}>
@@ -87,6 +95,47 @@ export default async function DealFilePage({ params: paramsP, searchParams: sear
           </details>
         ) : null}
       </section>
+
+      {crypto.options.length || cryptoRows.length ? (
+        <section className="card stack" aria-labelledby="crypto-h">
+          <h2 id="crypto-h">Crypto payments</h2>
+          {shareLink ? (
+            <div className="flash notice stack" style={{ gap: 8 }} role="status">
+              <strong>Send this link to the buyer</strong>
+              <code className="crypto-address">{shareLink}</code>
+              <div className="row" style={{ flexWrap: "wrap" }}><CopyButton text={shareLink} label="Copy link" done="Link copied" /><a className="btn" href={`mailto:?subject=${encodeURIComponent(`Payment for ${deal.ref}`)}&body=${encodeURIComponent(`Pay here with crypto: ${shareLink}`)}`}>Email it</a><a className="btn" href={`https://wa.me/?text=${encodeURIComponent(`Pay here with crypto: ${shareLink}`)}`} target="_blank" rel="noopener noreferrer">WhatsApp it</a></div>
+              <span className="small">It is shown only now. If it is lost, cancel the request and make a new one.</span>
+            </div>
+          ) : null}
+          {cryptoRows.length ? (
+            <ShowMore noun="more requests" limit={4} items={cryptoRows.map((r) => {
+              const o = optionFor(r.asset, r.network);
+              return (
+                <li key={r.id}><div className="stack" style={{ width: "100%", gap: 4 }}>
+                  <div className="row between" style={{ flexWrap: "wrap" }}><div><strong>{formatMoney(r.fiatMinor, r.fiatCurrency)}</strong> {humanize(r.kind)} · {r.amountText} {o ? optionLabel(o) : r.asset}</div><Pill status={r.status === "PAID" ? "ACTIVE" : r.status === "AWAITING" || r.status === "CONFIRMING" || r.status === "UNDERPAID" ? "PENDING" : "SUSPENDED"} label={r.status === "AWAITING" ? "Waiting" : r.status === "UNDERPAID" ? "Part paid" : humanize(r.status)} /></div>
+                  <div className="small muted">{r.ref} · {formatDateTime(r.createdAt)}{r.buyerName ? ` · ${r.buyerName}` : ""}{r.status === "AWAITING" ? ` · held until ${formatDateTime(r.expiresAt)}` : ""}{r.payoutNote ? ` · ${r.payoutNote}` : ""}</div>
+                  {manage && r.status === "AWAITING" ? <form action={cancelCryptoAction}>{hid}<input type="hidden" name="ref" value={r.ref} /><button className="btn small" type="submit" data-confirm="Cancel this crypto payment request?" data-confirm-body="Its link stops working. If the buyer has already sent the money, it still shows here for you to deal with." data-confirm-ok="Cancel request" data-confirm-tone="danger">Cancel request</button></form> : null}
+                </div></li>
+              );
+            })} />
+          ) : <p className="muted">No crypto payment requests yet.</p>}
+          {manage && live && crypto.options.length ? (
+            <details className="inline"><summary>Request crypto payment</summary>
+              <form action={requestCryptoAction} className="stack">{hid}
+                <div className="fields">
+                  <Field label="For"><select name="kind" defaultValue="BOOKING_DEPOSIT"><EnumOptions values={DEAL_PAYMENT_KINDS.filter((k) => k !== "REFUND")} /></select></Field>
+                  <Field label={`Amount (${moneySymbol()})`}><input name="amount" inputMode="decimal" required /></Field>
+                  <Field label="Coin and network"><select name="option" required defaultValue={crypto.options[0].key}>{crypto.options.map((o) => <option key={o.key} value={o.key}>{optionLabel(o)}</option>)}</select></Field>
+                  <Field label="Buyer's name (optional)"><input name="buyerName" defaultValue={f.client.name} /></Field>
+                  <Field label="Buyer's email (optional)"><input name="buyerEmail" type="email" /></Field>
+                </div>
+                <p className="small muted">{crypto.setup?.mode === "LOCAL_CURRENCY" ? "Busha converts it and pays your bank in naira." : "The buyer pays straight to your own wallet."} The crypto amount is held for an hour (30 minutes for Bitcoin).</p>
+                <div><button className="btn primary" type="submit" data-confirm="Create a crypto payment request?" data-confirm-body="You get a private link to send to the buyer. The crypto amount is fixed now and held for a limited time." data-confirm-ok="Create request" data-confirm-tone="default">Create request</button></div>
+              </form>
+            </details>
+          ) : null}
+        </section>
+      ) : null}
 
       <section className="card">
         <h2>Correspondence</h2>

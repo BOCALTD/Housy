@@ -4,6 +4,7 @@ import { requireMember } from "@/lib/auth";
 import { act, optStr, str, withNotice } from "@/lib/forms";
 import { addDealDocument, addDealTask, linkCorrespondence, recordDealPayment, reverseDealPayment, setDealTaskStatus } from "@/lib/services/deal-file";
 import { addClientActivity } from "@/lib/services/crm";
+import { cancelCryptoPayment, requestCryptoPayment } from "@/lib/services/crypto-payments";
 
 const path = (id: string) => `/app/deals/${encodeURIComponent(id)}/file`;
 
@@ -66,5 +67,22 @@ export async function addConversationAction(form: FormData) {
       kind: str(form, "kind") as never, subject: str(form, "subject"), body: str(form, "body"), dealId: id, dueOn: optStr(form, "dueOn"), assigneeId: optStr(form, "assigneeId"),
     });
     return withNotice(path(id), "Saved.");
+  });
+}
+
+/** A crypto payment request on the deal; the buyer's private link is shown once, on the page it returns to. */
+export async function requestCryptoAction(form: FormData) {
+  const id = str(form, "dealId");
+  return act(`${path(id)}#crypto-h`, async () => {
+    const r = await requestCryptoPayment(await requireMember("crm.manage"), id, { kind: str(form, "kind") as never, amount: str(form, "amount"), option: str(form, "option"), buyerName: str(form, "buyerName"), buyerEmail: str(form, "buyerEmail") });
+    return `${path(id)}?${new URLSearchParams({ cryptoLink: r.link, notice: `Request ${r.ref} created.` }).toString()}#crypto-h`;
+  });
+}
+
+export async function cancelCryptoAction(form: FormData) {
+  const id = str(form, "dealId");
+  return act(`${path(id)}#crypto-h`, async () => {
+    await cancelCryptoPayment(await requireMember("crm.manage"), str(form, "ref"));
+    return `${withNotice(path(id), "Request cancelled. Its link no longer works.")}#crypto-h`;
   });
 }

@@ -7140,3 +7140,94 @@ model TrialUse {
   @@unique([ownerKey, planId])
   @@map("trial_uses")
 }
+
+// ---------- Crypto payments for property ----------
+
+/// How a seller (a company) wants crypto paid for property: straight to their own wallets, or converted to their local
+/// currency and paid to their bank by a licensed conversion partner (Busha). Housy never holds the money.
+enum CryptoPayoutMode {
+  WALLET
+  LOCAL_CURRENCY
+}
+
+model CryptoPayoutSetup {
+  id               String           @id @default(uuid())
+  companyId        String           @unique @map("company_id")
+  enabled          Boolean          @default(false)
+  mode             CryptoPayoutMode @default(WALLET)
+  /// The seller's own receiving wallets: [{ asset, network, address }].
+  wallets          Json             @default("[]")
+  /// The seller's own account at the conversion partner, and the bank it pays out to.
+  partnerCustomerId  String         @default("") @map("partner_customer_id")
+  partnerStatus      String         @default("") @map("partner_status")
+  partnerRecipientId String         @default("") @map("partner_recipient_id")
+  payoutCurrency     String         @default("") @map("payout_currency")
+  bankLabel          String         @default("") @map("bank_label")
+  updatedById      String           @map("updated_by_id")
+  createdAt        DateTime         @default(now()) @map("created_at")
+  updatedAt        DateTime         @updatedAt @map("updated_at")
+
+  @@map("crypto_payout_setups")
+}
+
+enum CryptoPaymentStatus {
+  AWAITING
+  CONFIRMING
+  PAID
+  UNDERPAID
+  EXPIRED
+  FAILED
+  REFUNDED
+  CANCELLED
+}
+
+/// A request for a buyer to pay part of a deal in crypto, with the amount locked for a time. The buyer opens it with a private
+/// link (only its hash is kept). Paid to the seller's wallet (checked on the blockchain) or to a conversion partner's address
+/// made for this payment (confirmed by the partner's signed messages).
+model CryptoPayment {
+  id             String              @id @default(uuid())
+  ref            String              @unique
+  companyId      String              @map("company_id")
+  dealId         String              @map("deal_id")
+  kind           DealPaymentKind
+  tokenHash      String              @unique @map("token_hash")
+  mode           CryptoPayoutMode
+  asset          String
+  network        String
+  address        String
+  memo           String              @default("")
+  /// Amount to pay, in the coin's smallest unit (as text: up to 18 decimals do not fit a number), and as shown.
+  amountBase     String              @map("amount_base")
+  amountText     String              @map("amount_text")
+  receivedBase   String              @default("0") @map("received_base")
+  fiatMinor      BigInt              @map("fiat_minor")
+  fiatCurrency   String              @map("fiat_currency")
+  rate           String              @default("")
+  expiresAt      DateTime            @map("expires_at")
+  status         CryptoPaymentStatus @default(AWAITING)
+  txHash         String?             @map("tx_hash")
+  confirmations  Int                 @default(0)
+  /// Where scanning starts (the block when the request was made), for networks scanned by block.
+  startBlock     BigInt?             @map("start_block")
+  partnerRef     String              @default("") @map("partner_ref")
+  partnerStatus  String              @default("") @map("partner_status")
+  payoutNote     String              @default("") @map("payout_note")
+  dealPaymentId  String?             @unique @map("deal_payment_id")
+  /// Housy's commission, fixed when the request is made, invoiced to the company monthly with other commission.
+  commissionBps       Int             @default(0) @map("commission_bps")
+  commissionMinor     BigInt          @default(0) @map("commission_minor")
+  commissionInvoiceId String?         @map("commission_invoice_id")
+  buyerName      String              @default("") @map("buyer_name")
+  buyerEmail     String              @default("") @map("buyer_email")
+  note           String              @default("")
+  createdById    String              @map("created_by_id")
+  paidAt         DateTime?           @map("paid_at")
+  createdAt      DateTime            @default(now()) @map("created_at")
+  updatedAt      DateTime            @updatedAt @map("updated_at")
+
+  @@unique([network, txHash])
+  @@index([companyId, status])
+  @@index([dealId])
+  @@index([status, expiresAt])
+  @@map("crypto_payments")
+}

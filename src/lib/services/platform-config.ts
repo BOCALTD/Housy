@@ -48,9 +48,9 @@ export function liveChatId(provider: LiveChatProvider, raw: string): string | nu
   return null;
 }
 
-export const COMMISSION_KINDS = ["RENT", "INSPECTION", "OTHER"] as const;
+export const COMMISSION_KINDS = ["RENT", "INSPECTION", "OTHER", "CRYPTO"] as const;
 export type CommissionKind = (typeof COMMISSION_KINDS)[number];
-export const COMMISSION_LABELS: Record<CommissionKind, string> = { RENT: "Rent", INSPECTION: "Inspection fees", OTHER: "Other payments (service charge, deposits, fees)" };
+export const COMMISSION_LABELS: Record<CommissionKind, string> = { RENT: "Rent", INSPECTION: "Inspection fees", OTHER: "Other payments (service charge, deposits, fees)", CRYPTO: "Crypto property payments" };
 
 const K = {
   paystackSecret: "paystack_secret", paystackPublic: "paystack_public",
@@ -59,7 +59,7 @@ const K = {
   stripeSecret: "stripe_secret", stripePublic: "stripe_public", stripeWebhook: "stripe_webhook_secret", paymentRoutes: "payment_routes",
   watermarkHousy: "watermark_housy", watermarkPosition: "watermark_position",
   liveChatProvider: "live_chat_provider", liveChatId: "live_chat_id", liveChatPlaces: "live_chat_places",
-  commissionRent: "commission_rent_bps", commissionInspection: "commission_inspection_bps", commissionOther: "commission_other_bps",
+  commissionRent: "commission_rent_bps", commissionInspection: "commission_inspection_bps", commissionOther: "commission_other_bps", commissionCrypto: "commission_crypto_bps",
 } as const;
 
 export type PlatformConfig = {
@@ -123,7 +123,7 @@ export async function platformConfig(): Promise<PlatformConfig> {
       const places = (v(K.liveChatPlaces) ?? "public,me,app").split(",").filter((p): p is LiveChatPlace => (LIVE_CHAT_PLACES as readonly string[]).includes(p));
       return { provider: id ? pv : "none", id, places };
     })(),
-    commissionBps: { RENT: bps(v(K.commissionRent)), INSPECTION: bps(v(K.commissionInspection)), OTHER: bps(v(K.commissionOther)) },
+    commissionBps: { RENT: bps(v(K.commissionRent)), INSPECTION: bps(v(K.commissionInspection)), OTHER: bps(v(K.commissionOther)), CRYPTO: bps(v(K.commissionCrypto)) },
   };
   cache = { at: Date.now(), value };
   return value;
@@ -202,10 +202,11 @@ export async function saveCloudflare(adminId: string, trust: boolean) {
 }
 
 /** Housy's commission percentages, 0% to 50%, to two decimal places. They apply to payments made after the change. */
-export async function saveCommission(adminId: string, raw: Record<CommissionKind, string>) {
+export async function saveCommission(adminId: string, raw: Partial<Record<CommissionKind, string>>) {
   const out: [string, string][] = [];
-  const keyOf: Record<CommissionKind, string> = { RENT: K.commissionRent, INSPECTION: K.commissionInspection, OTHER: K.commissionOther };
+  const keyOf: Record<CommissionKind, string> = { RENT: K.commissionRent, INSPECTION: K.commissionInspection, OTHER: K.commissionOther, CRYPTO: K.commissionCrypto };
   for (const k of COMMISSION_KINDS) {
+    if (raw[k] === undefined) continue; // a rate not sent is left as it is
     let b: number;
     const t = (raw[k] ?? "").trim().replace(/%$/, "");
     try { b = /^0*(\.0*)?$/.test(t) ? 0 : parsePercentToBps(t); } catch { throw new Error(`${COMMISSION_LABELS[k]}: enter a percentage, for example 5 or 2.5.`); }

@@ -126,6 +126,7 @@ function workspaceGroups(r: Role, incoming: number): SideGroup[] {
       ["/app/service-charges", "Service charges", "money", can(r, "finance.view")],
       ["/app/reports", "Reports", "doc", can(r, "finance.view")],
       ["/app/payments", "Client payments", "money", can(r, "billing.view")],
+      ["/app/crypto", "Crypto payments", "money", can(r, "crm.view")],
       ["/app/payouts", "Paying contractors", "money", can(r, "payout.request")],
       ["/app/upgrades", "Upgrades", "star", true],
       ["/app/billing", "Billing", "money", can(r, "billing.view")],

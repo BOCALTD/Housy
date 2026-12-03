@@ -41,6 +41,7 @@ export default async function ConnectionsPage({ searchParams: spP }: { searchPar
     ai: configuredAi(env) ? ["Connected", "ok"] : ["Built-in rules", ""],
     google: env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ? ["Set", "ok"] : ["Off", ""],
     verification: ["", ""],
+    crypto: env.CRYPTO_PAYMENTS !== "true" ? ["Off", ""] : env.BUSHA_SECRET_KEY && env.BUSHA_WEBHOOK_SECRET ? [`On: wallets and local currency${env.BUSHA_ENV === "sandbox" ? " (Busha sandbox)" : ""}`, "ok"] : ["On: sellers' own wallets only", "warn"],
     security: env.REQUIRE_ADMIN_MFA === "true" ? ["Required", "ok"] : ["Not required", "warn"],
   };
   return (

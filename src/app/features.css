@@ -411,3 +411,13 @@ body:has(.cookie-notice) .chat-dock, body:has(.chat-shell) .chat-dock, body:has(
 .country-badge .country-name { overflow: hidden; text-overflow: ellipsis; }
 .country-badge.compact { padding: 1px 7px 1px 5px; letter-spacing: .02em; }
 h1 .country-badge { margin-left: 8px; font-size: 13px; }
+
+/* Crypto payment page: the QR code beside the exact amount and address; stacked on phones. Long addresses wrap, never scroll. */
+.crypto-pay { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: start; }
+.crypto-qr { width: 180px; height: 180px; padding: 8px; background: #fff; border-radius: 12px; border: 1px solid var(--line); }
+.crypto-qr img { width: 100%; height: 100%; display: block; }
+.crypto-amount { font-size: 1.25rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.crypto-address { display: block; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; word-break: break-all; padding: 8px 10px; border-radius: 8px; background: var(--surface-2, var(--surface)); border: 1px solid var(--line); user-select: all; }
+@media (max-width: 560px) { .crypto-pay { grid-template-columns: 1fr; } .crypto-qr { margin: 0 auto; width: 200px; height: 200px; } }
+.wallet-row { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 10px; align-items: end; }
+@media (max-width: 640px) { .wallet-row { grid-template-columns: 1fr; } }

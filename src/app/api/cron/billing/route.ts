@@ -30,5 +30,7 @@ export async function GET(req: Request) {
   const credentials = await credentialSweep().catch(() => null);
   // Housy's commission on last month's payments companies received directly (online ones were split at payment time).
   const commissionInvoices = await invoiceCommissions().catch(() => null);
-  return Response.json({ commissionInvoices, renewals, autoRenewals, pending, ads, idImagesDeleted, listingReminders, earningsMatured, credentials });
+  const { invoiceCryptoCommissions } = await import("@/lib/services/crypto-payments");
+  const cryptoCommissionInvoices = await invoiceCryptoCommissions().catch(() => null);
+  return Response.json({ commissionInvoices, cryptoCommissionInvoices, renewals, autoRenewals, pending, ads, idImagesDeleted, listingReminders, earningsMatured, credentials });
 }

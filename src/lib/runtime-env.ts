@@ -17,7 +17,7 @@ import { openSecret, sealSecret } from "./totp";
 
 export type Kind = "text" | "secret" | "email" | "url" | "number" | "bool" | "select" | "textarea";
 export type Managed = { name: string; label: string; group: Group; kind: Kind; hint?: string; options?: [string, string][]; check?: (v: string) => string | null; placeholder?: string };
-export type Group = "email" | "contact" | "ai" | "identity" | "push" | "maps" | "google" | "verification" | "security";
+export type Group = "email" | "contact" | "ai" | "identity" | "push" | "maps" | "google" | "verification" | "crypto" | "security";
 
 const emailOk = (v: string) => (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) ? null : "Enter an email address");
 const fromOk = (v: string) => (/^([^<>]{1,80}<)?[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+>?$/.test(v.trim()) ? null : "Enter the sender as name@yourdomain.com, or Housy <name@yourdomain.com>");
@@ -71,6 +71,18 @@ export const MANAGED: Managed[] = [
   { name: "VERIFY_LATER_HOURS", label: "Hours before asking again after \"later\"", group: "verification", kind: "number", check: intIn(1, 720), placeholder: "24" },
   { name: "VERIFY_RECOMMEND_RENTALS", label: "Also suggest checks for rentals", group: "verification", kind: "bool" },
   // Security
+  // Crypto payments for property
+  { name: "CRYPTO_PAYMENTS", label: "Let companies take crypto for property", group: "crypto", kind: "bool", hint: "Companies then choose to be paid to their own wallets, or in their local currency through Busha." },
+  { name: "BUSHA_ENV", label: "Busha environment", group: "crypto", kind: "select", options: [["", "Live (production)"], ["sandbox", "Sandbox (test money)"]] },
+  { name: "BUSHA_SECRET_KEY", label: "Busha secret API key", group: "crypto", kind: "secret", hint: "From Busha: Settings, Developer Tools, API Tokens. Used for local-currency payouts." },
+  { name: "BUSHA_WEBHOOK_SECRET", label: "Busha webhook secret", group: "crypto", kind: "secret", hint: "Create a webhook in Busha pointing to https://your-domain/api/webhooks/busha with the transfer and customer events, then paste its secret here." },
+  { name: "CRYPTO_TRON_API", label: "Tron service (optional)", group: "crypto", kind: "url", check: httpsOk, placeholder: "https://api.trongrid.io", hint: "Checks USDT payments on Tron. TronGrid's public address is used when empty." },
+  { name: "CRYPTO_TRON_API_KEY", label: "TronGrid API key (optional)", group: "crypto", kind: "secret", hint: "Raises TronGrid's limits. Free from trongrid.io." },
+  { name: "CRYPTO_ETH_RPC", label: "Ethereum node address", group: "crypto", kind: "url", check: httpsOk, hint: "A JSON-RPC address from a node provider (for example Alchemy, Infura or QuickNode). Needed for USDT and USDC on Ethereum." },
+  { name: "CRYPTO_BSC_RPC", label: "BNB Smart Chain node address", group: "crypto", kind: "url", check: httpsOk, hint: "Needed for USDT on BNB Smart Chain." },
+  { name: "CRYPTO_BASE_RPC", label: "Base node address", group: "crypto", kind: "url", check: httpsOk, hint: "Needed for USDC on Base." },
+  { name: "CRYPTO_BTC_API", label: "Bitcoin service (optional)", group: "crypto", kind: "url", check: httpsOk, placeholder: "https://mempool.space/api", hint: "An Esplora-compatible address. mempool.space is used when empty." },
+  { name: "COINGECKO_API_KEY", label: "CoinGecko API key (optional)", group: "crypto", kind: "secret", hint: "Prices for payments to sellers' own wallets. Works without a key, with lower limits." },
   { name: "REQUIRE_ADMIN_MFA", label: "Platform administrators must use two-step sign-in", group: "security", kind: "bool" },
 ];
 
@@ -83,6 +95,7 @@ export const GROUPS: Record<Group, { title: string; intro: string }> = {
   maps: { title: "Maps and nearby places", intro: "Without a tile provider, OpenStreetMap's public tiles are used, which are for testing and light use only." },
   google: { title: "Google", intro: "Optional." },
   verification: { title: "Verification suggestions", intro: "When people are reminded to verify properties." },
+  crypto: { title: "Crypto payments for property", intro: "Buyers pay in USDT, USDC or Bitcoin. Paid to a seller's own wallet, Housy checks the blockchain; paid in local currency, Busha converts it and pays the seller's bank. Housy never holds the money." },
   security: { title: "Sign-in security", intro: "" },
 };
 

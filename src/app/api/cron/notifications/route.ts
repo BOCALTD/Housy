@@ -38,5 +38,8 @@ export async function GET(req: Request) {
   if (due) reviewReminders = await sendReviewReminders().catch((e) => ({ error: String(e) }));
   const reels = await processPendingReels().catch((e) => ({ error: String(e) }));
   const payouts = await syncPayouts().catch((e) => ({ error: String(e) }));
-  return Response.json({ ...outbox, reminders, safety, maintenance, bulk, undoPurged, sms, reviewReminders, reels, payouts });
+  // Crypto payments for property: payments seen on the blockchain (or reported by the conversion partner) are recorded.
+  const { watchCryptoPayments } = await import("@/lib/services/crypto-payments");
+  const crypto = await watchCryptoPayments().catch((e) => ({ error: String(e) }));
+  return Response.json({ ...outbox, reminders, safety, maintenance, bulk, undoPurged, sms, reviewReminders, reels, payouts, crypto });
 }

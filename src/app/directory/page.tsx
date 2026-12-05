@@ -13,7 +13,7 @@ import { awardsFor } from "@/lib/services/awards";
 import { PlaqueBadge } from "@/components/Awards";
 import { BadgeRow } from "@/components/Reputation";
 import { Flash, sp, type SP } from "@/components/ui";
-import { followAction, unfollowAction } from "../me/actions";
+import { FollowButton } from "@/components/FollowButton";
 import { avatarsFor } from "@/lib/services/avatars";
 import { publicLogoUrl } from "@/lib/services/company-logo";
 
@@ -81,10 +81,7 @@ export default async function DirectoryPage({ searchParams: searchP }: { searchP
                 {session ? (
                   <>
                     {r.kind === "AGENT" && r.acceptsMessages && r.targetId !== session.user.id ? <Link className="btn" href={`/messages/new?to=${r.targetId}`}>Message</Link> : null}
-                    <form action={r.following ? unfollowAction : followAction}>
-                      <input type="hidden" name="kind" value={r.kind} /><input type="hidden" name="targetId" value={r.targetId} /><input type="hidden" name="back" value={back} />
-                      <button className={`btn${r.following ? "" : " follow"}`} type="submit">{r.following ? "Following ✓" : "＋ Follow"}</button>
-                    </form>
+                    <FollowButton kind={r.kind} targetId={r.targetId} following={r.following} signedIn name={r.name} />
                     {r.kind === "AGENT" && !member && r.targetId !== session.user.id ? <Link className="btn" href={`/me/collaborations/new?agent=${r.targetId}`}>Collaborate</Link> : null}
                     {r.kind !== "AGENT" && inviteCompany && r.targetId !== member?.companyId ? <Link className="btn" href={`/app/collaborations/new?company=${r.targetId}`}>Collaborate</Link> : null}
                   </>

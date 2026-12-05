@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { FollowButton } from "@/components/FollowButton";
+import { isFollowing } from "@/lib/services/community";
 import { ProfileHero } from "@/components/ProfileHero";
 import { publicLogoUrl } from "@/lib/services/company-logo";
 import { CountryBadge } from "@/components/CountryBadge";
@@ -39,6 +41,8 @@ export default async function CompanyPage({ params: paramsP, searchParams: searc
   const page = Math.max(0, Number(sp(searchParams, "page") ?? 0) || 0);
   const [rep, list, session, tier, trust, logo] = await Promise.all([ensureReputation("COMPANY", company.companyId), publicReviews("COMPANY", company.companyId, page), getSession(), tierOf(company.companyId), companyTrust(company.companyId), publicLogoUrl(company.companyId).catch(() => null)]);
   const here = `/companies/${company.companyId}`;
+  const followKind = (company.kind === "DEVELOPER" ? "DEVELOPER" : "COMPANY") as "AGENT" | "COMPANY" | "DEVELOPER";
+  const followingNow = session ? await isFollowing(session.user.id, followKind, company.companyId).catch(() => false) : false;
   // Visitors who are not signed in see the newest few reviews; the rest are behind a free sign-up.
   const guest = !session;
   const rows = guest ? list.rows.slice(0, GUEST_REVIEWS) : list.rows;
@@ -53,6 +57,7 @@ export default async function CompanyPage({ params: paramsP, searchParams: searc
         <p className="small muted">The Elite badge reflects a paid plan. Reputation and review badges are earned and cannot be bought.</p>
         {company.about ? <p style={{ whiteSpace: "pre-line", maxWidth: "65ch" }}>{company.about}</p> : null}
         <div className="row">
+          {!session || true ? <FollowButton kind={followKind} targetId={company.companyId} following={followingNow} signedIn={!!session} name={company.displayName} /> : null}
           <ShareButton kind="company" path={here} signedIn={!guest} title={company.displayName}
             text={shareText("company", { title: company.displayName, place: company.tagline, details: rep && rep.reviewCount > 0 ? [`★ ${rep.average.toFixed(1)} from ${rep.reviewCount} review${rep.reviewCount === 1 ? "" : "s"}`] : [], by: company.kind === "DEVELOPER" ? "Property developer" : "Property company" }, PLATFORM_NAME)} />
         </div>

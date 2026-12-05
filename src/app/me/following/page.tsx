@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { myFollowing } from "@/lib/services/community";
 import { humanize } from "@/lib/labels";
 import { Flash, ShowMore, sp, type SP } from "@/components/ui";
-import { unfollowAction } from "../actions";
+import { FollowButton } from "@/components/FollowButton";
 
 export const metadata = { title: "Following" };
 export const dynamic = "force-dynamic";
@@ -21,7 +21,7 @@ export default async function FollowingPage({ searchParams: searchP }: { searchP
           <ShowMore noun="more" limit={6} items={follows.map((f) => (
             <li key={f.id}><div className="row between" style={{ width: "100%" }}>
               <div><strong>{f.name ?? "No longer listed"}</strong> <span className="small muted">{humanize(f.kind)}{f.sub ? ` · ${f.sub}` : ""}</span>{f.blurb ? <div className="small muted">{f.blurb}</div> : null}</div>
-              <form action={unfollowAction}><input type="hidden" name="kind" value={f.kind} /><input type="hidden" name="targetId" value={f.targetId} /><button className="btn" type="submit">Unfollow</button></form>
+              <FollowButton kind={f.kind as "AGENT" | "COMPANY" | "DEVELOPER"} targetId={f.targetId} following signedIn name={f.name ?? undefined} />
             </div></li>))} />
         )}
       </section>

@@ -1,5 +1,7 @@
 import { recordSignal } from "@/lib/services/signals";
 import Link from "next/link";
+import { FollowButton } from "@/components/FollowButton";
+import { isFollowing } from "@/lib/services/community";
 import { ProfileHero } from "@/components/ProfileHero";
 import { publicMediaFor } from "@/lib/services/profile";
 import { CountryBadge } from "@/components/CountryBadge";
@@ -45,6 +47,8 @@ export default async function AgentPage({ params: paramsP, searchParams: searchP
   const badges = (rep?.badges as string[] | undefined) ?? [];
   const comps = (rep?.components as Record<string, number> | undefined) ?? {};
   const here = `/agents/${agent.userId}`;
+  const followKind = ("AGENT") as "AGENT" | "COMPANY" | "DEVELOPER";
+  const followingNow = session ? await isFollowing(session.user.id, followKind, agent.userId).catch(() => false) : false;
   // Visitors who are not signed in see the newest few reviews; the rest are behind a free sign-up.
   const guest = !session;
   const rows = guest ? list.rows.slice(0, GUEST_REVIEWS) : list.rows;
@@ -68,6 +72,7 @@ export default async function AgentPage({ params: paramsP, searchParams: searchP
         </details>
         <div className="row">
           {agent.acceptsMessages && session && session.user.id !== agent.userId ? <Link className="btn primary" href={`/messages/new?to=${agent.userId}`}>Message</Link> : null}
+          {!session || session.user.id !== agent.userId ? <FollowButton kind={followKind} targetId={agent.userId} following={followingNow} signedIn={!!session} name={agent.displayName} /> : null}
           <ShareButton kind="agent" path={here} signedIn={!guest} title={agent.displayName}
             text={shareText("agent", { title: agent.displayName, place: agent.headline, details: rep && rep.reviewCount > 0 ? [`★ ${rep.average.toFixed(1)} from ${rep.reviewCount} review${rep.reviewCount === 1 ? "" : "s"}`] : [], by: agent.companyName ? `Agent at ${agent.companyName}` : "Estate agent" }, PLATFORM_NAME)} />
         </div>

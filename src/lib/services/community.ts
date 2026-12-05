@@ -150,6 +150,11 @@ export async function unfollow(userId: string, kind: "AGENT" | "COMPANY" | "DEVE
   await withUser(userId, (tx) => tx.follow.deleteMany({ where: { followerId: userId, targetKind: kind, targetId } }));
 }
 
+/** Whether this person follows that agent, company or developer (for the Follow button on a profile). */
+export async function isFollowing(userId: string, kind: "AGENT" | "COMPANY" | "DEVELOPER", targetId: string): Promise<boolean> {
+  return withUser(userId, async (tx) => !!(await tx.follow.findFirst({ where: { followerId: userId, targetKind: kind, targetId }, select: { id: true } })));
+}
+
 export async function myFollowing(userId: string) {
   return withUser(userId, async (tx) => {
     const follows = await tx.follow.findMany({ where: { followerId: userId }, orderBy: { createdAt: "desc" } });

@@ -5,6 +5,7 @@ import { maintenanceNow } from "@/lib/services/maintenance-mode";
 import { openDuringMaintenance } from "@/lib/site-maintenance-rules";
 import { MaintenanceBanner, MaintenancePage } from "@/components/MaintenanceNotice";
 import { AppToaster, UrlToasts } from "@/components/Toasts";
+import { KeepScroll } from "@/components/KeepScroll";
 import "./globals.css";
 import "./polish.css";
 import "./home.css";
@@ -125,7 +126,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const themeCookie = jar.get("theme")?.value;
   const theme: "light" | "dark" | "system" = themeCookie === "light" || themeCookie === "dark" ? themeCookie : "system";
   return (
-    <html lang="en-NG" suppressHydrationWarning data-theme={theme === "system" ? undefined : theme}>
+    <html lang="en-NG" data-scroll-behavior="smooth" suppressHydrationWarning data-theme={theme === "system" ? undefined : theme}>
       <head>
         {/* Says so on screen if the app's scripts never start (public/health.js). */}
         <script src="/health.js" />
@@ -184,6 +185,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </Frame>
         <AssistantLauncher name={session?.user.name ?? null} workspace={!!member && can(member.role, "ai.use")} starters={member && can(member.role, "ai.use") ? STARTERS.workspace : STARTERS.public} />
         </>)}
+        <Suspense fallback={null}><KeepScroll /></Suspense>
       </body>
     </html>
   );

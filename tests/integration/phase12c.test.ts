@@ -214,6 +214,9 @@ test("discovery follows real engagement; fakes, self-likes, payment and input or
   await toggleLike(me2, ra.id);
   const near = (await discover({ viewerId: me2, tab: "foryou" })).ranked;
   assert.ok(near.find((x) => x.id === rc.id)!.why.some((w) => /Zzzville/.test(w)), "same area is noted");
+  // Nobody is suggested their own reels: they are under "Mine", not "For you" or "Popular".
+  for (const tab of ["foryou", "trending"] as const) assert.ok(!(await order(A.userId, tab)).includes(ra.id), `${tab} leaves out the viewer's own reel`);
+  assert.ok((await order(B.userId, "foryou")).includes(ra.id), "another agent still sees it");
   // Paging: a short page, then the rest.
   const p0 = await discover({ viewerId: null, tab: "trending", page: 0 });
   assert.ok(p0.rows.length <= 6 && p0.pages >= 1);

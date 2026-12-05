@@ -333,6 +333,11 @@ export async function discover(o: { viewerId?: string | null; tab?: Tab; page?: 
   let pool = feed;
   if (hasReelFilter(o.filter)) { const keep = await applyReelFilter(reels, o.filter!); pool = pool.filter((r) => keep.has(r.id)); }
   if (tab === "following") pool = feed.filter((r) => viewer?.followedAuthors.has(r.authorId) || viewer?.followedCompanies.has(r.companyId));
+  // Suggestions ("For you", "Popular") never offer someone their own reels or their own company's: those are under "Mine".
+  if (o.viewerId && (tab === "foryou" || tab === "trending")) {
+    const own = new Set((await withUser(o.viewerId, (tx) => tx.membership.findMany({ where: { userId: o.viewerId!, status: "ACTIVE" }, select: { companyId: true } }))).map((m) => m.companyId));
+    pool = pool.filter((r) => r.authorId !== o.viewerId && !own.has(r.companyId));
+  }
   const ranked = rankFeed(pool, now, tab === "trending" ? null : viewer);
   const page = Math.max(0, o.page ?? 0);
   const slice = ranked.slice(page * FEED_PAGE, page * FEED_PAGE + FEED_PAGE);

@@ -55,8 +55,11 @@ export async function suggestedListings(userId: string, limit = 8) {
     orderBy: { publishedAt: "desc" }, take: 400,
     select: { id: true, publicRef: true, title: true, city: true, state: true, propertyType: true, purpose: true, pricePeriod: true, priceKobo: true, currency: true, bedrooms: true, postedById: true, companyId: true, publishedAt: true },
   }));
-  const ranked = rankSuggestions(pool, t, new Date(), limit);
-  return ranked.map((r) => ({ ...pool.find((p) => p.id === r.id)!, why: r.why }));
+  // Never suggest someone their own listings or their own company's.
+  const own = new Set((await withUser(userId, (tx) => tx.membership.findMany({ where: { userId, status: "ACTIVE" }, select: { companyId: true } }))).map((m) => m.companyId));
+  const others = pool.filter((p) => p.postedById !== userId && !own.has(p.companyId));
+  const ranked = rankSuggestions(others, t, new Date(), limit);
+  return ranked.map((r) => ({ ...others.find((p) => p.id === r.id)!, why: r.why }));
 }
 
 /** Reel authors and areas this person engages with, to blend into the reels "For you" ranking. */

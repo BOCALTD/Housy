@@ -324,8 +324,13 @@ details.more-figures > summary { display: inline-flex; padding: 9px 16px; border
 .mode-peek.to-listings .mode-peek-label { justify-items: stretch; text-shadow: none; font-size: 20px; max-width: 720px; width: 100%; margin: 0 auto; }
 .mode-peek.to-listings .mode-peek-label i { display: block; height: 140px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
 @media (prefers-reduced-motion: reduce) { .mode-peek { will-change: opacity; } }
-/* The discount star takes the colours of the campaign label beside it (red for Black Friday, and so on), with the
-   figure in the gold the star used to be; "12%" and "OFF" sit together in the middle instead of at its top and bottom. */
-.burst { place-content: center; gap: 3px; background: linear-gradient(135deg, var(--pr-a, #E5322D), var(--pr-b, #8E1410)); color: #FFE08A; text-shadow: 0 1px 0 rgba(0, 0, 0, .25); }
-.burst > span { display: grid; place-items: center; gap: 3px; }
+/* The discount star: a gold rim around a star in the campaign's colours (red for Black Friday, and so on), with the
+   figure in gold and "12%" and "OFF" together in the middle. The shadow sits on the outer box so the star's cut-out
+   shape does not clip it; the rim is a gold star with the coloured one laid slightly smaller on top. */
+.burst { clip-path: none; background: none; color: #FFE08A; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .35)); }
+.burst-ring, .burst-in { display: grid; place-items: center; place-content: center; clip-path: var(--star); }
+.burst-ring { width: 100%; height: auto; aspect-ratio: 1; background: linear-gradient(135deg, #FFF3C4, #E3A93F 45%, #F7D68A 70%, #B9802A); }
+.burst-in { width: 88%; height: auto; aspect-ratio: 1; gap: 3px; background: linear-gradient(135deg, var(--pr-a, #E5322D), var(--pr-b, #8E1410)); text-shadow: 0 1px 0 rgba(0, 0, 0, .25); }
 .burst small { color: #FFF3C4; line-height: 1; }
+.burst { --star: polygon(50% 0, 61% 12%, 77% 6%, 80% 22%, 96% 25%, 90% 40%, 100% 50%, 90% 60%, 96% 75%, 80% 78%, 77% 94%, 61% 88%, 50% 100%, 39% 88%, 23% 94%, 20% 78%, 4% 75%, 10% 60%, 0 50%, 10% 40%, 4% 25%, 20% 22%, 23% 6%, 39% 12%); }
+.burst-ring { place-content: normal; grid-template: 100% / 100%; }

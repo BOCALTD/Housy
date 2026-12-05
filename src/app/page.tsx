@@ -169,7 +169,7 @@ export default async function HomePage({ searchParams: searchP }: { searchParams
                 <div className="offer-img">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {l.coverPhotoId ? <img src={`/photos/${l.coverPhotoId}`} alt="" loading="lazy" decoding="async" /> : null}
-                  <span className="burst" aria-hidden="true">{l.promo!.pct}%<small>OFF</small></span>
+                  <span className="burst" aria-hidden="true"><span className="burst-ring"><span className="burst-in">{l.promo!.pct}%<small>OFF</small></span></span></span>
                 </div>
                 <div className="offer-body">
                   <span className="offer-tag">{l.promo!.campaignName}</span>

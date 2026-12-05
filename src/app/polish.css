@@ -324,3 +324,8 @@ details.more-figures > summary { display: inline-flex; padding: 9px 16px; border
 .mode-peek.to-listings .mode-peek-label { justify-items: stretch; text-shadow: none; font-size: 20px; max-width: 720px; width: 100%; margin: 0 auto; }
 .mode-peek.to-listings .mode-peek-label i { display: block; height: 140px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
 @media (prefers-reduced-motion: reduce) { .mode-peek { will-change: opacity; } }
+/* The discount star takes the colours of the campaign label beside it (red for Black Friday, and so on), with the
+   figure in the gold the star used to be; "12%" and "OFF" sit together in the middle instead of at its top and bottom. */
+.burst { place-content: center; gap: 3px; background: linear-gradient(135deg, var(--pr-a, #E5322D), var(--pr-b, #8E1410)); color: #FFE08A; text-shadow: 0 1px 0 rgba(0, 0, 0, .25); }
+.burst > span { display: grid; place-items: center; gap: 3px; }
+.burst small { color: #FFF3C4; line-height: 1; }

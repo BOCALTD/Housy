@@ -106,16 +106,19 @@ export async function directory(opts: { kind: DirectoryKind; q?: string; page?: 
     const skip = (page - 1) * PAGE_SIZE;
     let rows: DirectoryRow[];
     let more: boolean;
+    // Your own agent profile and the companies you belong to are not offered to you to follow.
+    const myCompanies = opts.viewerId ? (await tx.membership.findMany({ where: { userId: opts.viewerId, status: "ACTIVE" }, select: { companyId: true } })).map((m) => m.companyId) : [];
     if (opts.kind === "agents") {
       // People on a break are hidden until they come back.
       const away = (await tx.user.findMany({ where: { breakStartedAt: { not: null } }, select: { id: true } })).map((u) => u.id);
-      const where: Prisma.AgentProfileWhereInput = { listed: true, ...(away.length ? { userId: { notIn: away } } : {}), ...(q ? { OR: [{ displayName: { contains: q, mode: "insensitive" } }, { companyName: { contains: q, mode: "insensitive" } }, { headline: { contains: q, mode: "insensitive" } }] } : {}) };
+      const hidden = [...away, ...(opts.viewerId ? [opts.viewerId] : [])];
+      const where: Prisma.AgentProfileWhereInput = { listed: true, ...(hidden.length ? { userId: { notIn: hidden } } : {}), ...(q ? { OR: [{ displayName: { contains: q, mode: "insensitive" } }, { companyName: { contains: q, mode: "insensitive" } }, { headline: { contains: q, mode: "insensitive" } }] } : {}) };
       const found = await tx.agentProfile.findMany({ where, orderBy: [{ followerCount: "desc" }, { displayName: "asc" }], skip, take: PAGE_SIZE + 1 });
       more = found.length > PAGE_SIZE;
       rows = found.slice(0, PAGE_SIZE).map((p) => ({ kind: "AGENT", targetId: p.userId, companyId: p.companyId, name: p.displayName, sub: p.companyName, blurb: p.headline, followers: p.followerCount, following: false, acceptsMessages: p.acceptsMessages }));
     } else {
       const kind = opts.kind === "developers" ? "DEVELOPER" : "COMPANY";
-      const where: Prisma.CompanyProfileWhereInput = { listed: true, kind, ...(q ? { OR: [{ displayName: { contains: q, mode: "insensitive" } }, { tagline: { contains: q, mode: "insensitive" } }] } : {}) };
+      const where: Prisma.CompanyProfileWhereInput = { listed: true, kind, ...(myCompanies.length ? { companyId: { notIn: myCompanies } } : {}), ...(q ? { OR: [{ displayName: { contains: q, mode: "insensitive" } }, { tagline: { contains: q, mode: "insensitive" } }] } : {}) };
       const found = await tx.companyProfile.findMany({ where, orderBy: [{ followerCount: "desc" }, { displayName: "asc" }], skip, take: PAGE_SIZE + 1 });
       more = found.length > PAGE_SIZE;
       rows = found.slice(0, PAGE_SIZE).map((p) => ({ kind, targetId: p.companyId, companyId: p.companyId, name: p.displayName, sub: kind === "DEVELOPER" ? "Developer" : "Company", blurb: p.tagline, followers: p.followerCount, following: false }));
@@ -138,6 +141,7 @@ export async function directory(opts: { kind: DirectoryKind; q?: string; page?: 
 export async function follow(userId: string, kind: "AGENT" | "COMPANY" | "DEVELOPER", targetId: string) {
   if (kind === "AGENT" && targetId === userId) throw new Error("You cannot follow yourself");
   return withUser(userId, async (tx) => {
+    if (kind !== "AGENT" && (await tx.membership.findFirst({ where: { userId, companyId: targetId, status: "ACTIVE" }, select: { id: true } }))) throw new Error("This is your own company, so there is nothing to follow");
     const listed = kind === "AGENT"
       ? await tx.agentProfile.findFirst({ where: { userId: targetId, listed: true } })
       : await tx.companyProfile.findFirst({ where: { companyId: targetId, kind, listed: true } });
@@ -151,6 +155,11 @@ export async function unfollow(userId: string, kind: "AGENT" | "COMPANY" | "DEVE
 }
 
 /** Whether this person follows that agent, company or developer (for the Follow button on a profile). */
+export async function isOwnProfile(userId: string, kind: "AGENT" | "COMPANY" | "DEVELOPER", targetId: string): Promise<boolean> {
+  if (kind === "AGENT") return targetId === userId;
+  return withUser(userId, async (tx) => !!(await tx.membership.findFirst({ where: { userId, companyId: targetId, status: "ACTIVE" }, select: { id: true } })));
+}
+
 export async function isFollowing(userId: string, kind: "AGENT" | "COMPANY" | "DEVELOPER", targetId: string): Promise<boolean> {
   return withUser(userId, async (tx) => !!(await tx.follow.findFirst({ where: { followerId: userId, targetKind: kind, targetId }, select: { id: true } })));
 }

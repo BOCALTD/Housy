@@ -126,8 +126,8 @@ export default async function HomePage({ searchParams: searchP }: { searchParams
 
   const [counts, byPurpose, cities, reviews, partners, done, companies, agents] = await Promise.all([
     siteCounts(), purposeCounts(), cityCounts(country), latestReviews(9), publicPartners(), homeSections(),
-    directory({ kind: "companies" }).then((r) => r.rows.slice(0, 8)).catch(() => []),
-    directory({ kind: "agents" }).then((r) => r.rows.slice(0, 8)).catch(() => []),
+    directory({ kind: "companies", viewerId: session?.user.id ?? null }).then((r) => r.rows.slice(0, 8)).catch(() => []),
+    directory({ kind: "agents", viewerId: session?.user.id ?? null }).then((r) => r.rows.slice(0, 8)).catch(() => []),
   ]);
   const trusts = new Map([...(await trustMany("COMPANY", companies.map((c) => c.targetId))), ...(await trustMany("AGENT", agents.map((a) => a.targetId)))]);
   const pros = [...companies, ...agents].sort((a, b) => (trusts.get(b.targetId)?.score ?? 0) - (trusts.get(a.targetId)?.score ?? 0)).slice(0, 10);

@@ -203,6 +203,13 @@ test("the directory is public, searchable and paged, and shows a signed-in perso
   assert.equal(all.find((r) => r.following)!.targetId, agents[3].userId);
   assert.equal((await directory({ kind: "agents", q: `Dirtest${token}`, page: 3 })).rows.length, 0);
   assert.equal((await directory({ kind: "developers", q: `Dirtest${token}` })).rows.length, 0);
+
+  // Nobody is offered their own profile or their own company to follow.
+  const self = [...(await directory({ kind: "agents", q: `Dirtest${token}`, viewerId: agents[0].userId })).rows, ...(await directory({ kind: "agents", q: `Dirtest${token}`, page: 2, viewerId: agents[0].userId })).rows];
+  assert.equal(self.length, 13);
+  assert.ok(!self.some((r) => r.targetId === agents[0].userId), "an agent does not see themself in the list");
+  assert.ok(!(await directory({ kind: "companies", viewerId: agents[0].userId })).rows.some((r) => r.targetId === company.companyId), "nor their own company");
+  await assert.rejects(follow(agents[0].userId, "COMPANY", company.companyId), /your own company/);
 });
 
 test("notices belong to their owner, count as unread until ticked, and can be left by someone else", async () => {

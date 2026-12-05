@@ -33,7 +33,7 @@ curl -s http://localhost:3100/login | grep -q 'Show password' || fail "/login ha
 [ "$(code /directory)" = "200" ] || fail "/directory returned $(code /directory) for a signed-out visitor"
 [ "$(code /me)" = "307" ] || fail "/me returned $(code /me) for a signed-out visitor (expected 307)"
 # Brand images: tab icon, home-screen icon, and the picture shown when a link is shared
-for spec in "/icon.svg:image/svg" "/apple-icon.png:image/png" "/opengraph-image:image/png" "/twitter-image:image/png"; do
+for spec in "/icon.svg:image/svg" "/apple-icon.png:image/png" "/opengraph-image:image/jpeg" "/twitter-image:image/jpeg"; do
   path=${spec%%:*}; type=${spec#*:}
   ct=$(curl -s -o /tmp/brand.bin -w '%{http_code} %{content_type}' "http://localhost:3100$path")
   case "$ct" in "200 $type"*) ;; *) fail "$path did not return $type ($ct)";; esac
@@ -74,7 +74,8 @@ echo "$page" | grep -q 'share-btn' || fail "$REF has no share button"
 echo "$page" | grep -q "Someone shared this property with you" || fail "$REF does not greet a visitor who opened a shared link"
 echo "$page" | grep -q "property=\"og:image\" content=\"[^\"]*/$REF/opengraph-image" || fail "$REF has no preview picture of its own"
 ct=$(curl -s -o /tmp/share.png -w '%{http_code} %{content_type}' "http://localhost:3100/$REF/opengraph-image")
-case "$ct" in "200 image/png"*) ;; *) fail "the preview picture for $REF did not render ($ct)";; esac
+case "$ct" in "200 image/jpeg"*) ;; *) fail "the preview picture for $REF did not render ($ct)";; esac
+[ "$(wc -c < /tmp/share.png)" -lt 300000 ] || fail "the preview picture for $REF is too large for WhatsApp ($(wc -c < /tmp/share.png) bytes)"
 loc=$(curl -s -o /dev/null -w '%{redirect_url}' "http://localhost:3100/r/ABCDEFGH?to=%2F$(echo "$REF" | sed 's|/|%2F|')")
 case "$loc" in *"/$REF?shared=1") ;; *) fail "a shared link did not lead back to $REF ($loc)";; esac
 loc=$(curl -s -o /dev/null -w '%{redirect_url}' "http://localhost:3100/r/ABCDEFGH?to=%2F%2Fevil.example")

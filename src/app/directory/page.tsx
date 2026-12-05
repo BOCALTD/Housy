@@ -15,6 +15,7 @@ import { BadgeRow } from "@/components/Reputation";
 import { Flash, sp, type SP } from "@/components/ui";
 import { followAction, unfollowAction } from "../me/actions";
 import { avatarsFor } from "@/lib/services/avatars";
+import { publicLogoUrl } from "@/lib/services/company-logo";
 
 export const metadata = { title: "Agents, companies and developers" };
 export const dynamic = "force-dynamic";
@@ -38,6 +39,8 @@ export default async function DirectoryPage({ searchParams: searchP }: { searchP
   const link = (over: Record<string, string | number>) => { const u = new URLSearchParams({ kind, ...(q ? { q } : {}), page: String(page), ...Object.fromEntries(Object.entries(over).map(([k, v]) => [k, String(v)])) }); return `/directory?${u}`; };
   const back = link({});
   const avatars = await avatarsFor(rows.filter((r) => r.kind === "AGENT").map((r) => r.targetId)).catch(() => new Map<string, string>());
+  const logos = new Map<string, string>();
+  await Promise.all(rows.filter((r) => r.kind !== "AGENT").map(async (r) => { const u = await publicLogoUrl(r.targetId).catch(() => null); if (u) logos.set(r.targetId, u); }));
   const tab = TABS.find((t) => t.kind === kind)!;
   return (
     <div className="stack-lg">
@@ -56,11 +59,11 @@ export default async function DirectoryPage({ searchParams: searchP }: { searchP
         <ul className="dir-grid">{rows.map((r, i) => {
           const rep = reps.get(r.targetId);
           const href = r.kind === "AGENT" ? `/agents/${r.targetId}` : `/companies/${r.targetId}`;
-          const pic = r.kind === "AGENT" ? avatars.get(r.targetId) : undefined;
+          const pic = r.kind === "AGENT" ? avatars.get(r.targetId) : logos.get(r.targetId);
           return (
             <li key={`${r.kind}-${r.targetId}`} className="dir-card" style={{ ["--i" as string]: i, ["--h" as string]: `${(r.name.charCodeAt(0) * 37) % 360}` }}>
               <div className="dir-band" aria-hidden="true" />
-              <Link href={href} className="dir-face" aria-label={`Open ${r.name}`}>{pic ? <img src={pic} alt="" /> : <span>{r.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}</span>}</Link>
+              <Link href={href} className={`dir-face${r.kind !== "AGENT" && pic ? " logo" : ""}`} aria-label={`Open ${r.name}`}>{pic ? <img src={pic} alt="" /> : <span>{r.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}</span>}</Link>
               <div className="dir-body">
                 <strong className="dir-name"><Link href={href}>{r.name}</Link></strong>
                 <span className="small muted">{r.sub}</span>

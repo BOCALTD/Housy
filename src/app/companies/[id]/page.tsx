@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ProfileHero } from "@/components/ProfileHero";
+import { publicLogoUrl } from "@/lib/services/company-logo";
 import { CountryBadge } from "@/components/CountryBadge";
 import { countriesOfCompanies } from "@/lib/services/business-region";
 import { notFound } from "next/navigation";
@@ -35,16 +37,15 @@ export default async function CompanyPage({ params: paramsP, searchParams: searc
   const company = await publicCompany(params.id);
   if (!company) notFound();
   const page = Math.max(0, Number(sp(searchParams, "page") ?? 0) || 0);
-  const [rep, list, session, tier, trust] = await Promise.all([ensureReputation("COMPANY", company.companyId), publicReviews("COMPANY", company.companyId, page), getSession(), tierOf(company.companyId), companyTrust(company.companyId)]);
+  const [rep, list, session, tier, trust, logo] = await Promise.all([ensureReputation("COMPANY", company.companyId), publicReviews("COMPANY", company.companyId, page), getSession(), tierOf(company.companyId), companyTrust(company.companyId), publicLogoUrl(company.companyId).catch(() => null)]);
   const here = `/companies/${company.companyId}`;
   // Visitors who are not signed in see the newest few reviews; the rest are behind a free sign-up.
   const guest = !session;
   const rows = guest ? list.rows.slice(0, GUEST_REVIEWS) : list.rows;
   return (
     <div className="stack-lg">
-      <div className="card stack">
-        <p className="eyebrow">{company.kind === "DEVELOPER" ? "Developer" : "Company"}</p>
-        <h1>{company.displayName} <GoldBadge tier={tier} /> <CountryBadge country={(await countriesOfCompanies([company.companyId])).get(company.companyId)} /></h1>
+      <ProfileHero name={company.displayName} photo={logo} logo eyebrow={company.kind === "DEVELOPER" ? "Developer" : "Company"}
+        title={<>{company.displayName} <GoldBadge tier={tier} /> <CountryBadge country={(await countriesOfCompanies([company.companyId])).get(company.companyId)} /></>}>
         {company.tagline ? <p className="muted">{company.tagline}</p> : null}
         <TrustBadge t={trust} full />
         <ScoreLine score={rep?.score ?? 0} count={rep?.reviewCount ?? 0} average={rep?.average ?? 0} />
@@ -55,7 +56,7 @@ export default async function CompanyPage({ params: paramsP, searchParams: searc
           <ShareButton kind="company" path={here} signedIn={!guest} title={company.displayName}
             text={shareText("company", { title: company.displayName, place: company.tagline, details: rep && rep.reviewCount > 0 ? [`★ ${rep.average.toFixed(1)} from ${rep.reviewCount} review${rep.reviewCount === 1 ? "" : "s"}`] : [], by: company.kind === "DEVELOPER" ? "Property developer" : "Property company" }, PLATFORM_NAME)} />
         </div>
-      </div>
+      </ProfileHero>
       {guest ? <SignupNudge path={here} shared={sp(searchParams, "shared") === "1"} what={company.displayName} perks={["Every review and their listed properties", "Follow them for new listings", "Message them safely, without sharing your number"]} /> : null}
       <Flash searchParams={{ error: sp(searchParams, "error"), notice: sp(searchParams, "notice") }} />
       <section className="card stack">

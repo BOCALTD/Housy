@@ -14,6 +14,7 @@ import { reelTaste } from "./signals";
 import { placeOriginal, readUploadFile, serveReel, takeUpload } from "./reel-media";
 import { cleanChoice, type MusicChoice } from "../music-rules";
 import { comparableNaira } from "../match-rules";
+import { avatarsFor } from "./avatars";
 import { buildThreads, threadRoot, withMention, type ThreadComment } from "../comment-rules";
 
 // Reels: short property videos by listed agents. Every reel is checked by the platform before it is public. People can like, save,
@@ -209,6 +210,8 @@ export async function decideReports(adminId: string, kind: "REEL" | "COMMENT", t
 export interface ReelCard {
   id: string; caption: string; city: string; publishedAt: Date | null; status: string; sizeBytes: number; mimeType: string;
   authorId: string; authorName: string; companyName: string; listingRef: string | null; listingTitle: string | null;
+  /** The author's profile photo, when they have one. */
+  authorAvatar: string | null;
   likes: number; comments: number; shares: number; liked: boolean; saved: boolean; why: string[]; mine: boolean;
   /** The viewer follows the author. */
   following: boolean;
@@ -237,12 +240,14 @@ async function cards(reels: ReelRow[], viewerId: string | null, whyBy = new Map<
   ]);
   const trackIds = [...new Set(reels.map((r) => r.musicTrackId).filter((x): x is string => !!x))];
   const tracks = trackIds.length ? await withPublic((tx) => tx.musicTrack.findMany({ where: { id: { in: trackIds } }, select: { id: true, title: true, artist: true, licenceName: true, creditRequired: true } })) : [];
+  const pics = await avatarsFor(reels.map((r) => r.authorId)).catch(() => new Map<string, string>());
   const n = (rows: { reelId: string; _count: number }[], id: string) => rows.find((r) => r.reelId === id)?._count ?? 0;
   return reels.map((r) => {
     const a = authors.find((x) => x.userId === r.authorId), l = listings.find((x) => x.id === r.listingId);
     return {
       id: r.id, caption: r.caption, city: r.city, publishedAt: r.publishedAt, status: r.status, sizeBytes: r.sizeBytes, mimeType: r.mimeType,
       authorId: r.authorId, authorName: a?.displayName ?? "Agent", companyName: a?.companyName ?? "", listingRef: l?.publicRef ?? null, listingTitle: l?.title ?? null,
+      authorAvatar: pics.get(r.authorId) ?? null,
       likes: n(likes, r.id), comments: n(comments, r.id), shares: n(shares, r.id), liked: mine.likes.some((x) => x.reelId === r.id), saved: mine.saves.some((x) => x.reelId === r.id),
       why: whyBy.get(r.id) ?? [], mine: r.authorId === viewerId, following: mine.follows.some((f) => f.targetId === r.authorId),
       poster: r.posterKey ? `/reels/${r.id}/poster?v=${encodeURIComponent((r.posterKey.split("/").pop() ?? "1").slice(0, 40))}` : null,
@@ -377,7 +382,8 @@ export async function commentsFor(reelId: string, page = 0, viewerId: string | n
     ids.length ? withPublic((tx) => tx.reelCommentLike.groupBy({ by: ["commentId"], where: { commentId: { in: ids } }, _count: true })) : Promise.resolve([]),
     viewerId && ids.length ? withPublic((tx) => tx.reelCommentLike.findMany({ where: { commentId: { in: ids }, userId: viewerId }, select: { commentId: true } })) : Promise.resolve([]),
   ]);
-  const rows: ThreadComment[] = buildThreads([...tops, ...replies].map((c) => ({ id: c.id, parentId: c.parentId, authorName: c.authorName, authorId: c.userId, body: c.body, createdAt: c.createdAt })),
+  const pics = await avatarsFor([...tops, ...replies].map((c) => c.userId)).catch(() => new Map<string, string>());
+  const rows: ThreadComment[] = buildThreads([...tops, ...replies].map((c) => ({ id: c.id, parentId: c.parentId, authorName: c.authorName, authorId: c.userId, body: c.body, createdAt: c.createdAt, avatar: pics.get(c.userId) ?? null })),
     new Map(counts.map((c) => [c.commentId, c._count])), new Set(mine.map((m) => m.commentId)), viewerId);
   return { total, page, pages: Math.max(1, Math.ceil(topCount / COMMENT_PAGE)), rows };
 }

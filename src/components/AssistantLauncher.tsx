@@ -15,11 +15,28 @@ export function AssistantLauncher({ name, workspace, starters }: { name?: string
     document.addEventListener("keydown", k);
     return () => document.removeEventListener("keydown", k);
   }, [open]);
+  // The button must never sit on top of what someone is trying to tap: it shows its name only at the top of a page, shrinks
+  // to a small round button once the page scrolls, and slides out of the way while scrolling down.
+  const [compact, setCompact] = useState(false);
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY, idle: ReturnType<typeof setTimeout> | undefined;
+    const on = () => {
+      const y = window.scrollY;
+      setCompact(y > 80);
+      if (Math.abs(y - last) > 6) setAway(y > last && y > 80);
+      last = y;
+      clearTimeout(idle); idle = setTimeout(() => setAway(false), 1400);
+    };
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => { window.removeEventListener("scroll", on); clearTimeout(idle); };
+  }, [path]);
   // Not on pages that are already the assistant, a chat, or reels (which fill the screen).
   if (/^\/(assistant|app\/assistant|messages|reels|auth)(\/|$)/.test(path)) return null;
   return (
     <>
-      <button type="button" className={`ai-fab${open ? " on" : ""}`} aria-expanded={open} aria-controls="ai-panel" onClick={() => setOpen((o) => !o)}>
+      <button type="button" className={`ai-fab${open ? " on" : ""}${compact && !open ? " compact" : ""}${away && !open ? " away" : ""}`} aria-expanded={open} aria-controls="ai-panel" aria-label={open ? "Close the assistant" : "Ask Housy"} title="Ask Housy" onClick={() => setOpen((o) => !o)}>
         <span className="ai-fab-orb" aria-hidden="true">✦</span><span>{open ? "Close" : "Ask Housy"}</span>
       </button>
       {open ? (

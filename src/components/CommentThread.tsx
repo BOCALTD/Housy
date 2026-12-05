@@ -115,7 +115,7 @@ export function CommentThread({ initial, total: total0, signedIn, onSignIn, acti
     const target = replyTo?.id === c.id;
     return (
       <li key={c.id} data-cid={c.id} className={`ct-item${isReply ? " ct-reply" : ""}${target ? " is-target" : ""}${flash === c.id ? " is-new" : ""}`}>
-        <span className="ct-av" aria-hidden="true">{initials(c.authorName)}</span>
+        <span className="ct-av" aria-hidden="true">{c.avatar ? <img src={c.avatar} alt="" /> : initials(c.authorName)}</span>
         <div className="ct-main">
           <p className="ct-head"><strong>{c.authorName}</strong> <time className="ct-time" dateTime={c.createdAt} suppressHydrationWarning>{ago(c.createdAt)}</time>{target ? <span className="ct-tag">Replying</span> : null}</p>
           <Body text={c.body} />

@@ -6,7 +6,7 @@ import { formatMoney } from "@/lib/regions";
 
 // The link-preview picture for a shared property: its first photo, price and place.
 export const size = CARD_SIZE;
-export const contentType = "image/png";
+export const contentType = "image/jpeg";
 export const alt = "A property for sale or rent";
 
 export default async function Image({ params }: { params: Promise<{ ref: string }> }) {

@@ -35,6 +35,8 @@ import { suggestedListings } from "@/lib/services/signals";
 import { mySearchPicks } from "@/lib/services/search-prefs";
 import { publicListingsByRefs } from "@/lib/services/listings";
 import { decorateListings } from "@/lib/services/promotions";
+import { avatarsFor } from "@/lib/services/avatars";
+import { publicLogoUrl } from "@/lib/services/company-logo";
 
 export const dynamic = "force-dynamic";
 
@@ -129,6 +131,9 @@ export default async function HomePage({ searchParams: searchP }: { searchParams
   ]);
   const trusts = new Map([...(await trustMany("COMPANY", companies.map((c) => c.targetId))), ...(await trustMany("AGENT", agents.map((a) => a.targetId)))]);
   const pros = [...companies, ...agents].sort((a, b) => (trusts.get(b.targetId)?.score ?? 0) - (trusts.get(a.targetId)?.score ?? 0)).slice(0, 10);
+  const proPics = new Map<string, { src: string; logo: boolean }>();
+  for (const [id, src] of await avatarsFor(pros.filter((p) => p.kind === "AGENT").map((p) => p.targetId)).catch(() => new Map<string, string>())) proPics.set(id, { src, logo: false });
+  await Promise.all(pros.filter((p) => p.kind !== "AGENT").map(async (p) => { const src = await publicLogoUrl(p.targetId).catch(() => null); if (src) proPics.set(p.targetId, { src, logo: true }); }));
   // With the promo layout off, the festive offers slideshow is hidden too (promotion prices on cards stay).
   const promoted = layoutOn ? listings.filter((l) => l.promo) : [];
   const featured = listings.filter((l) => !promoted.includes(l));
@@ -249,7 +254,7 @@ export default async function HomePage({ searchParams: searchP }: { searchParams
           <Carousel label="Companies and agents" few={pros.length <= 3}>
             {pros.map((p) => (
               <Link key={`${p.kind}-${p.targetId}`} href={p.kind === "AGENT" ? `/agents/${p.targetId}` : `/companies/${p.targetId}`} className="pro">
-                <div className="pro-top"><span className="avatar" aria-hidden="true">{initials(p.name)}</span><div><strong>{p.name}</strong><span className="small muted">{p.kind === "AGENT" ? `Agent${p.sub ? ` · ${p.sub}` : ""}` : p.sub}</span></div></div>
+                <div className="pro-top"><span className={`avatar${proPics.get(p.targetId)?.logo ? " logo" : ""}`} aria-hidden="true">{proPics.get(p.targetId) ? <img src={proPics.get(p.targetId)!.src} alt="" /> : initials(p.name)}</span><div><strong>{p.name}</strong><span className="small muted">{p.kind === "AGENT" ? `Agent${p.sub ? ` · ${p.sub}` : ""}` : p.sub}</span></div></div>
                 {trusts.get(p.targetId) ? <TrustBadge t={trusts.get(p.targetId)!} /> : null}
                 {p.blurb ? <span className="small muted">{p.blurb}</span> : null}
               </Link>

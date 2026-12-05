@@ -327,3 +327,34 @@
   .rail-fold:hover { color: #E3A93F; border-color: rgba(227, 169, 63, .5); }
   .mini-link:not(.active):hover { background: rgba(255, 255, 255, .07); color: #fff; }
 }
+
+/* Photos in small round avatars (reel author, comment authors). */
+.rf-avatar, .ct-av { overflow: hidden; }
+.rf-avatar img, .ct-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* Public profile header (components/ProfileHero.tsx): cover, the photo in a gold ring, name and details. */
+.pub-hero { position: relative; border-radius: 22px; overflow: hidden; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-1); }
+.pub-hero .profile-cover { height: clamp(110px, 16vw, 180px); }
+.pub-row { display: flex; align-items: flex-end; gap: 18px; padding: 0 clamp(16px, 3vw, 28px); margin-top: -58px; flex-wrap: wrap; position: relative; }
+.gold-ring { flex: none; display: inline-grid; place-items: center; padding: 4px; border-radius: 50%;
+  background: conic-gradient(from 210deg, #F7D68A, #E3A93F 25%, #B9802A 45%, #F2C86E 65%, #CF9632 85%, #F7D68A);
+  box-shadow: 0 14px 30px -12px rgba(0, 0, 0, .55), 0 0 0 1px rgba(185, 128, 42, .35); }
+.gold-ring .ring-in { width: 112px; height: 112px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; border: 4px solid var(--surface);
+  background: linear-gradient(135deg, #EDBA58, #CF9632); color: #1A1A1A; font: 800 36px var(--font-display); }
+.gold-ring .ring-in img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gold-ring .ring-in.logo { background: #fff; }
+.gold-ring .ring-in.logo img { object-fit: contain; padding: 14%; }
+.pub-id { min-width: 0; flex: 1 1 260px; padding-top: 62px; }
+.pub-id h1 { margin: 2px 0 0; overflow-wrap: anywhere; }
+.pub-body { padding: 14px clamp(16px, 3vw, 28px) 22px; }
+@media (max-width: 560px) {
+  .pub-row { margin-top: -48px; gap: 10px; }
+  .gold-ring .ring-in { width: 92px; height: 92px; font-size: 30px; }
+  .pub-id { padding-top: 0; flex-basis: 100%; }
+}
+.avatar.logo { background: #fff; } .avatar.logo img { object-fit: contain; padding: 12%; }
+/* Gold rings on profile pictures in lists: the homepage cards and the directory. */
+.pro .pro-top .avatar { border-radius: 50%; box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px #E3A93F; }
+.dir-card .dir-face { box-shadow: 0 0 0 3px #E3A93F, 0 10px 24px -12px rgba(0, 0, 0, .5); }
+.dir-face.logo { background: #fff; }
+.dir-face.logo img { object-fit: contain; padding: 12%; }

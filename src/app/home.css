@@ -138,7 +138,7 @@
 .pro { display: grid; gap: 10px; align-content: start; padding: 18px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-1); color: var(--ink); text-decoration: none; }
 .pro-top { display: flex; gap: 12px; align-items: center; min-width: 0; }
 .pro-top strong { display: block; overflow-wrap: anywhere; }
-.pro .avatar { width: 52px; height: 52px; border-radius: 14px; font-size: 20px; }
+.pro .avatar { width: 52px; height: 52px; border-radius: 50%; font-size: 18px; box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px #E3A93F; }
 
 /* Promo cards */
 .offer { position: relative; display: grid; grid-template-rows: auto 1fr; border-radius: 16px; overflow: hidden; background: var(--surface); border: 2px solid var(--pr-a); border: 2px solid color-mix(in srgb, var(--pr-a) 55%, var(--line)); box-shadow: var(--shadow-1); color: var(--ink); text-decoration: none; }
@@ -979,3 +979,8 @@ body:has(.rf-page) .site-footer, body:has(.rf-page) .back-to-top { display: none
 .listen-bar { flex: 1; height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; }
 .listen-bar i { display: block; height: 100%; background: #CF9632; }
 .track-play:focus-visible { outline: 3px solid #E3A93F; outline-offset: 2px; }
+/* On a wide screen with the side menu open, the reel's sound button sits just past the menu (it was hidden under it). */
+@media (min-width: 1101px) {
+  body:has(.frame:not(.site) .rail) .rf-top-left { left: calc(var(--rail-w) + 16px); }
+  body:has(.frame.mini:not(.site) .rail) .rf-top-left { left: calc(84px + 16px); }
+}

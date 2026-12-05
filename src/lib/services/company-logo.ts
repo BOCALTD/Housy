@@ -61,3 +61,9 @@ export async function logoState(ctx: Ctx) {
 export async function publicLogo(companyId: string) {
   return withPlatformAdmin("system", (tx) => tx.company.findUnique({ where: { id: companyId }, select: { logoMime: true, logoBytes: true, suspendedAt: true } }));
 }
+
+/** The address of a company's public logo, or null when it has none (or is suspended). */
+export async function publicLogoUrl(companyId: string): Promise<string | null> {
+  const c = await withPlatformAdmin("system", (tx) => tx.company.findUnique({ where: { id: companyId }, select: { logoMime: true, suspendedAt: true } }));
+  return c?.logoMime && !c.suspendedAt ? `/companies/${companyId}/logo` : null;
+}

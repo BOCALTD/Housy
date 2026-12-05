@@ -5,6 +5,7 @@ import { messageFor } from "@/lib/forms";
 import { addComment, commentsFor, deleteComment, toggleCommentLike, discover, recordShare, reportTarget, toggleLike, toggleSave, type ReelFilter, type Tab } from "@/lib/services/reels";
 import { follow, unfollow } from "@/lib/services/community";
 import { recordSignal } from "@/lib/services/signals";
+import { avatarUrlFor } from "@/lib/services/profile";
 
 /**
  * What the full-screen reels feed calls from the browser. Watching needs no account; everything that acts (like, save,
@@ -38,7 +39,8 @@ export async function shareReel(id: string) {
 export async function commentOn(id: string, body: string, replyTo: string | null = null) {
   return run(async (u) => {
     const c = await addComment(u, id, body, typeof replyTo === "string" && replyTo ? replyTo.slice(0, 64) : null);
-    return { comment: { id: c.id, parentId: c.parentId, authorName: c.authorName, body: c.body, createdAt: c.createdAt.toISOString(), likes: 0, liked: false, mine: true, replies: [] } };
+    const avatar = await avatarUrlFor(u).catch(() => null);
+    return { comment: { id: c.id, parentId: c.parentId, authorName: c.authorName, body: c.body, createdAt: c.createdAt.toISOString(), avatar, likes: 0, liked: false, mine: true, replies: [] } };
   });
 }
 export async function commentsPage(id: string, page: number) {

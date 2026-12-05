@@ -4,7 +4,7 @@ import { CARD_SIZE, cardPhoto, initialsOf, shareCard } from "@/lib/share-card";
 
 // The link-preview picture for a shared reel: the property's photo when the reel is about one, with the caption.
 export const size = CARD_SIZE;
-export const contentType = "image/png";
+export const contentType = "image/jpeg";
 export const alt = "A property video";
 
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {

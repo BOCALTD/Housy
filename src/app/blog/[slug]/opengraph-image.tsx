@@ -4,7 +4,7 @@ import { CARD_SIZE, shareCard } from "@/lib/share-card";
 
 // The link-preview picture for a shared article: its cover, category, title and reading time.
 export const size = CARD_SIZE;
-export const contentType = "image/png";
+export const contentType = "image/jpeg";
 export const alt = "A Housy blog article";
 
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {

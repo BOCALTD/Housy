@@ -1,5 +1,7 @@
 import { recordSignal } from "@/lib/services/signals";
 import Link from "next/link";
+import { ProfileHero } from "@/components/ProfileHero";
+import { publicMediaFor } from "@/lib/services/profile";
 import { CountryBadge } from "@/components/CountryBadge";
 import { countriesOfCompanies } from "@/lib/services/business-region";
 import { notFound } from "next/navigation";
@@ -37,7 +39,7 @@ export default async function AgentPage({ params: paramsP, searchParams: searchP
   const agent = await publicAgent(params.id);
   if (!agent) notFound();
   const page = Math.max(0, Number(sp(searchParams, "page") ?? 0) || 0);
-  const [rep, list, session, trust] = await Promise.all([ensureReputation("AGENT", agent.userId), publicReviews("AGENT", agent.userId, page), getSession(), agentTrust(agent.userId)]);
+  const [rep, list, session, trust, media] = await Promise.all([ensureReputation("AGENT", agent.userId), publicReviews("AGENT", agent.userId, page), getSession(), agentTrust(agent.userId), publicMediaFor(agent.userId).catch(() => ({ avatarUrl: null, coverUrl: null }))]);
   if (session && session.user.id !== agent.userId) void recordSignal(session.user.id, { kind: "AGENT_VIEW", agentId: agent.userId, companyId: agent.companyId });
   const awards = (await awardsFor([agent.userId])).get(agent.userId) ?? [];
   const badges = (rep?.badges as string[] | undefined) ?? [];
@@ -48,9 +50,8 @@ export default async function AgentPage({ params: paramsP, searchParams: searchP
   const rows = guest ? list.rows.slice(0, GUEST_REVIEWS) : list.rows;
   return (
     <div className="stack-lg">
-      <div className="card stack">
-        <p className="eyebrow">Agent{agent.companyName ? ` at ${agent.companyName}` : ""}</p>
-        <h1>{agent.displayName} <CountryBadge country={(await countriesOfCompanies([agent.companyId])).get(agent.companyId)} /></h1>
+      <ProfileHero name={agent.displayName} photo={media.avatarUrl} cover={media.coverUrl} eyebrow={`Agent${agent.companyName ? ` at ${agent.companyName}` : ""}`}
+        title={<>{agent.displayName} <CountryBadge country={(await countriesOfCompanies([agent.companyId])).get(agent.companyId)} /></>}>
         <TrustBadge t={trust} full />
         {agent.headline ? <p className="muted">{agent.headline}</p> : null}
         <ScoreLine score={rep?.score ?? 0} count={rep?.reviewCount ?? 0} average={rep?.average ?? 0} />
@@ -70,7 +71,7 @@ export default async function AgentPage({ params: paramsP, searchParams: searchP
           <ShareButton kind="agent" path={here} signedIn={!guest} title={agent.displayName}
             text={shareText("agent", { title: agent.displayName, place: agent.headline, details: rep && rep.reviewCount > 0 ? [`★ ${rep.average.toFixed(1)} from ${rep.reviewCount} review${rep.reviewCount === 1 ? "" : "s"}`] : [], by: agent.companyName ? `Agent at ${agent.companyName}` : "Estate agent" }, PLATFORM_NAME)} />
         </div>
-      </div>
+      </ProfileHero>
       {guest ? <SignupNudge path={here} shared={sp(searchParams, "shared") === "1"} what={agent.displayName} perks={["Every review, badge and award", agent.acceptsMessages ? "Message them safely, without sharing your number" : "Follow them for new listings", "Save homes and get alerts"]} /> : null}
       <Flash searchParams={{ error: sp(searchParams, "error"), notice: sp(searchParams, "notice") }} />
       <section className="card stack">

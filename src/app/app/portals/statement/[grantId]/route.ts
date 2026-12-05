@@ -1,3 +1,4 @@
+import { siteOrigin } from "@/lib/origin";
 import { NextResponse } from "next/server";
 import { getMember } from "@/lib/auth";
 import { can } from "@/lib/permissions";
@@ -19,6 +20,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ grantId:
     if (!data) return new NextResponse("Not found", { status: 404 });
     return pdfResponse(renderStatement(data), `statement-${data.ownerName}-${data.from}-to-${data.to}.pdf`);
   } catch (err) {
-    return NextResponse.redirect(new URL(`/app/portals?error=${encodeURIComponent(messageFor(err))}`, req.url), 303);
+    return NextResponse.redirect(new URL(`/app/portals?error=${encodeURIComponent(messageFor(err))}`, await siteOrigin()), 303);
   }
 }

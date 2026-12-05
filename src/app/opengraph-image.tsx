@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import sharp from "sharp";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PLATFORM_NAME } from "@/lib/labels";
@@ -8,7 +9,7 @@ import { BRAND } from "@/lib/brand";
 // name and promise beside a property photograph. It follows NEXT_PUBLIC_PLATFORM_NAME.
 export const alt = `${PLATFORM_NAME}: verified property and property management in Nigeria`;
 export const size = { width: 1200, height: 630 };
-export const contentType = "image/png";
+export const contentType = "image/jpeg";
 
 function asset(name: string) {
   try { return readFileSync(join(process.cwd(), "src/assets", name)); } catch { return null; }
@@ -25,11 +26,11 @@ function BrandLockup({ height, color = "#FFFFFF" }: { height: number; color?: st
   );
 }
 
-export default function OpengraphImage() {
+export default async function OpengraphImage() {
   const photo = asset("og-photo.jpg");
   const bold = asset("fonts/Inter-Bold.otf"), medium = asset("fonts/Inter-Medium.otf");
   const fonts = bold && medium ? [{ name: "Inter", data: bold, weight: 700 as const, style: "normal" as const }, { name: "Inter", data: medium, weight: 500 as const, style: "normal" as const }] : [];
-  return new ImageResponse(
+  const card = new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", background: "#1F2125", color: "#FFFFFF", fontFamily: "Inter" }}>
         <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "64px 56px 56px 72px" }}>
@@ -53,4 +54,8 @@ export default function OpengraphImage() {
     ),
     { ...size, fonts },
   );
+  // A JPEG keeps the preview under WhatsApp's size limit (a PNG of the photo is several times larger).
+  const png = Buffer.from(await card.arrayBuffer());
+  const jpg = await sharp(png).jpeg({ quality: 80, mozjpeg: true }).toBuffer().catch(() => null);
+  return new Response(new Uint8Array(jpg ?? png), { headers: { "Content-Type": jpg ? "image/jpeg" : "image/png", "Cache-Control": "public, max-age=86400" } });
 }

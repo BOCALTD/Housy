@@ -247,7 +247,7 @@ export function ReelFeed({ initial, pages, tab, signedIn, canPost, filter = null
 
             <div className="rf-rail">
               <div className="rf-avatar-wrap">
-                <Link className="rf-avatar" href={`/agents/${r.authorId}`} aria-label={`${r.authorName}'s profile`}>{initials(r.authorName)}</Link>
+                <Link className="rf-avatar" href={`/agents/${r.authorId}`} aria-label={`${r.authorName}'s profile`}>{r.authorAvatar ? <img src={r.authorAvatar} alt="" /> : initials(r.authorName)}</Link>
                 {!r.mine && !r.following ? <button type="button" className="rf-follow" onClick={() => followIt(r)} aria-label={`Follow ${r.authorName}`}><span aria-hidden="true">+</span></button> : null}
               </div>
               <button type="button" className={`rf-act${r.liked ? " on" : ""}`} onClick={() => like(r)} aria-pressed={r.liked} aria-label={`${r.liked ? "Unlike" : "Like"}, ${r.likes} likes`}>
@@ -328,12 +328,17 @@ function SheetView({ sheet, signedIn, moreSummary, onClose, onCommented, onSignI
   const reelId = sheet.kind === "signin" ? sheet.reelId : sheet.reel.id;
   const back = `/reels?r=${encodeURIComponent(reelId)}`;
 
+  // The feed re-renders several times a second while a video plays, handing down a new onClose each time. Keep the latest in a
+  // ref and focus the sheet once per opening, or focus is pulled out of the comment box mid-sentence and Enter closes the sheet.
+  const closeRef = useRef(onClose);
+  useEffect(() => { closeRef.current = onClose; });
+  const opened = sheet.kind === "signin" ? `s:${sheet.reelId}` : `${sheet.kind}:${sheet.reel.id}`;
   useEffect(() => {
     first.current?.focus();
-    const k = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented) onClose(); };
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented) closeRef.current(); };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
-  }, [onClose]);
+  }, [opened]);
   useEffect(() => {
     if (sheet.kind !== "comments") return;
     commentsPage(sheet.reel.id, 0).then((c) => { setComments(c.rows); setCPage({ page: c.page, pages: c.pages, total: c.total }); }).catch(() => setComments([]));

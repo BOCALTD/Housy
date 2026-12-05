@@ -2,16 +2,18 @@
  * Comment threads, the same everywhere people comment (reels, workspaces): a comment, the replies under it (one level,
  * oldest first so a conversation reads top to bottom), likes, and who wrote what. No database here.
  */
-export type ThreadRow = { id: string; parentId: string | null; authorName: string; authorId: string; body: string; createdAt: Date | string };
+export type ThreadRow = { id: string; parentId: string | null; authorName: string; authorId: string; body: string; createdAt: Date | string; avatar?: string | null };
 export type ThreadComment = {
   id: string; parentId: string | null; authorName: string; body: string; createdAt: string;
+  /** The author's profile photo address, when they have one. */
+  avatar?: string | null;
   likes: number; liked: boolean; mine: boolean; replies: ThreadComment[];
 };
 
 /** Group flat rows into threads. Top-level comments keep the order given; replies are oldest first. */
 export function buildThreads(rows: ThreadRow[], likeCounts: Map<string, number>, likedByMe: Set<string>, viewerId: string | null, order: "newest" | "oldest" = "newest"): ThreadComment[] {
   const shape = (r: ThreadRow): ThreadComment => ({
-    id: r.id, parentId: r.parentId, authorName: r.authorName, body: r.body, createdAt: new Date(r.createdAt).toISOString(),
+    id: r.id, parentId: r.parentId, authorName: r.authorName, body: r.body, createdAt: new Date(r.createdAt).toISOString(), avatar: r.avatar ?? null,
     likes: likeCounts.get(r.id) ?? 0, liked: likedByMe.has(r.id), mine: !!viewerId && r.authorId === viewerId, replies: [],
   });
   const time = (r: ThreadRow) => new Date(r.createdAt).getTime();

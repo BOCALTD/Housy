@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import sharp from "sharp";
 import { BRAND } from "@/lib/brand";
 import { withPublic } from "@/lib/db";
 import { readFileSync } from "node:fs";
@@ -46,7 +47,31 @@ function BrandLockup({ height, color = "#FFFFFF" }: { height: number; color?: st
 
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 
-export function shareCard(o: { photo?: string | null; initials?: string; eyebrow: string; title: string; big?: string; lines: string[]; cta: string }) {
+type CardInput = { photo?: string | null; face?: string | null; faceFit?: "cover" | "contain"; initials?: string; eyebrow: string; title: string; big?: string; lines: string[]; cta: string };
+
+/**
+ * The card as a JPEG of about 100 to 200 KB. A PNG of a photo is 700 KB or more, and WhatsApp shows no picture for a preview
+ * image over roughly 300 KB, so the photo would be missing exactly where most links are shared.
+ */
+export async function shareCard(o: CardInput): Promise<Response> {
+  const png = Buffer.from(await renderCard(o).arrayBuffer());
+  let out: Buffer = png, type = "image/png";
+  try {
+    for (const quality of [82, 72, 62]) {
+      out = await sharp(png).flatten({ background: INK }).jpeg({ quality, mozjpeg: true }).toBuffer(); type = "image/jpeg";
+      if (out.length < 280_000) break;
+    }
+  } catch { out = png; type = "image/png"; }
+  return new Response(new Uint8Array(out), { headers: { "Content-Type": type, "Cache-Control": "public, max-age=3600, s-maxage=3600" } });
+}
+
+/** A profile photo or logo for the card's round frame, as a data URL the renderer can draw (it cannot draw WebP). */
+export function cardFace(img: { bytes: Uint8Array | Buffer; type: string } | null | undefined): string | null {
+  if (!img || !/^image\/(jpeg|png)$/.test(img.type) || img.bytes.length > 3_000_000) return null;
+  return `data:${img.type};base64,${Buffer.from(img.bytes).toString("base64")}`;
+}
+
+function renderCard(o: CardInput) {
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", background: INK, color: "#FFFFFF", fontFamily: "Inter" }}>
@@ -55,9 +80,16 @@ export function shareCard(o: { photo?: string | null; initials?: string; eyebrow
           <img src={o.photo} width={600} height={630} style={{ width: 600, height: 630, objectFit: "cover" }} alt="" />
         ) : (
           <div style={{ width: 420, height: 630, display: "flex", alignItems: "center", justifyContent: "center", background: "#2A2D33" }}>
-            <div style={{ width: 240, height: 240, borderRadius: 120, background: AMBER, color: INK, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 96, fontWeight: 700 }}>
-              {o.initials || "H"}
-            </div>
+            {o.face ? (
+              <div style={{ width: 268, height: 268, borderRadius: 134, background: AMBER, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={o.face} width={248} height={248} alt="" style={{ width: 248, height: 248, borderRadius: 124, objectFit: o.faceFit ?? "cover", background: "#FFFFFF", border: "6px solid #2A2D33" }} />
+              </div>
+            ) : (
+              <div style={{ width: 240, height: 240, borderRadius: 120, background: AMBER, color: INK, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 96, fontWeight: 700 }}>
+                {o.initials || "H"}
+              </div>
+            )}
           </div>
         )}
         <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "56px 56px 48px" }}>

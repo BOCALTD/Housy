@@ -421,3 +421,18 @@ h1 .country-badge { margin-left: 8px; font-size: 13px; }
 @media (max-width: 560px) { .crypto-pay { grid-template-columns: 1fr; } .crypto-qr { margin: 0 auto; width: 200px; height: 200px; } }
 .wallet-row { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 10px; align-items: end; }
 @media (max-width: 640px) { .wallet-row { grid-template-columns: 1fr; } }
+/* "Ask Housy" gets out of the way (components/AssistantLauncher.tsx): small and round once the page scrolls, gone while
+   scrolling down, and every page ends with room for it so the last button on a page is never underneath it. */
+.ai-fab { transition: transform .25s ease, opacity .25s ease, padding .2s ease; }
+.ai-fab.compact { padding: 0 7px; }
+.ai-fab.compact > span:last-child { display: none; }
+.ai-fab.away { transform: translateY(calc(100% + 40px)); opacity: 0; pointer-events: none; }
+body:has(.ai-fab) #main { padding-bottom: 84px; }
+@media (prefers-reduced-motion: reduce) { .ai-fab { transition: none; } }
+/* Signed in on a wide screen, "Ask Housy" is already in the side menu: no floating copy over the page. */
+@media (min-width: 1101px) { body:has(.frame:not(.site) .rail) .ai-fab:not(.on) { display: none; } body:has(.frame:not(.site) .rail) #main { padding-bottom: 0; } }
+/* Signed in on a wide screen, the live-chat button sits just past the side menu, not over its bottom corner. */
+@media (min-width: 1101px) {
+  body:has(.frame:not(.site) .rail) .chat-dock { left: calc(var(--rail-w) + 18px); }
+  body:has(.frame.mini:not(.site) .rail) .chat-dock { left: calc(84px + 18px); }
+}

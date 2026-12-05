@@ -1,3 +1,5 @@
+import { ProfileHero } from "@/components/ProfileHero";
+import { publicMediaFor } from "@/lib/services/profile";
 import Link from "next/link";
 import { CountryBadge } from "@/components/CountryBadge";
 import { countriesOfUsers } from "@/lib/services/business-region";
@@ -25,17 +27,18 @@ export default async function FlatmateProfileView({ params, searchParams }: { pa
   if (!v) notFound();
   const { profile: p, match: m, request: r } = v;
   const where = (await countriesOfUsers([userId])).get(userId);
+  const media = await publicMediaFor(userId).catch(() => ({ avatarUrl: null, coverUrl: null }));
   return (
     <div className="stack-lg">
-      <div className="fm-profile-head card">
-        <MatchBadge score={m.score} size="lg" />
-        <div className="stack" style={{ gap: 4, minWidth: 0 }}>
-          <p className="eyebrow">Flatmate · {p.city}</p>
-          <h1 className="fm-name">{p.displayName} <CountryBadge country={where} /></h1>
-          <p className="muted small">{[p.ageBand, p.gender ? p.gender.toLowerCase().replace("_", "-") : "", p.occupation].filter(Boolean).join(" · ")}</p>
-          <p className="small">{INTENTS[p.intent]}</p>
+      <ProfileHero name={p.displayName} photo={media.avatarUrl} cover={media.coverUrl} eyebrow={`Flatmate · ${p.city}`} title={<>{p.displayName} <CountryBadge country={where} /></>}>
+        <div className="row" style={{ alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+          <MatchBadge score={m.score} size="lg" />
+          <div className="stack" style={{ gap: 4, minWidth: 0 }}>
+            <p className="muted small">{[p.ageBand, p.gender ? p.gender.toLowerCase().replace("_", "-") : "", p.occupation].filter(Boolean).join(" · ")}</p>
+            <p className="small">{INTENTS[p.intent]}</p>
+          </div>
         </div>
-      </div>
+      </ProfileHero>
       <Flash searchParams={{ error: sp(s, "error"), notice: sp(s, "notice") }} />
       <div className="two">
         <section className="card stack">

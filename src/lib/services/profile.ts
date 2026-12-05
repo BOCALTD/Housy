@@ -130,3 +130,14 @@ export async function onBreak(userId: string): Promise<boolean> {
   const u = await prisma.user.findUnique({ where: { id: userId }, select: { breakStartedAt: true } });
   return !!u?.breakStartedAt;
 }
+
+/** The photo and cover shown on someone's public profile: nothing while they are on a break. */
+export async function publicMediaFor(userId: string): Promise<{ avatarUrl: string | null; coverUrl: string | null }> {
+  const [m, u] = await Promise.all([
+    prisma.userMedia.findUnique({ where: { userId }, select: { avatarType: true, coverType: true, updatedAt: true } }),
+    prisma.user.findUnique({ where: { id: userId }, select: { breakStartedAt: true } }),
+  ]);
+  if (!m || u?.breakStartedAt) return { avatarUrl: null, coverUrl: null };
+  const v = m.updatedAt.getTime();
+  return { avatarUrl: m.avatarType ? `/u/${userId}/avatar?v=${v}` : null, coverUrl: m.coverType ? `/u/${userId}/cover?v=${v}` : null };
+}

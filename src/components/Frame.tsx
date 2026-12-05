@@ -94,8 +94,9 @@ export function Frame({ sections, user, notices, unreadNotices, unreadMessages, 
   const [bell, setBell] = useState(false);
   const bellRef = useRef<HTMLDivElement>(null);
   const guest = !user;
-  // Visitors always get the website header. Signed-in people keep their side menu everywhere except the homepage.
-  const site = guest || path === "/";
+  // Visitors always get the website header. Signed-in people keep their side menu everywhere except the homepage and the
+  // reels feed beside it (the two screens of the "For you / Property reels" switch, both full width).
+  const site = guest || path === "/" || path === "/reels";
   const home = user?.home ?? "/me";
   // Wide screens: the side menu folds to a strip of icons and back; remembered in a cookie so the next page starts the same way.
   const [mini, setMini] = useState(collapsed);

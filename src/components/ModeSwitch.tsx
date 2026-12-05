@@ -159,6 +159,31 @@ export function ModeSwitch({ active, peek }: { active: Mode; /** A reel's pictur
       }
     };
 
+    // A click or tap on any link between the two screens (the switch, the menu, the bottom bar) fades this screen out and
+    // the other in, the same as a swipe but without the sideways slide.
+    router.prefetch(target);
+    const click = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as HTMLElement | null)?.closest?.("a");
+      if (!a || a.target === "_blank" || a.getAttribute("href") !== target) return;
+      e.preventDefault();
+      if (still) { router.push(target); return; }
+      const el = makePeek();
+      const m = main();
+      const t = "opacity .3s ease";
+      if (m) { m.style.transition = t; m.style.transform = ""; }
+      el.style.transition = t;
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (m) m.style.opacity = "0"; el.style.opacity = "1"; }));
+      setTimeout(() => router.push(target), 280);
+      setTimeout(() => {
+        if (el && document.body.contains(el) && location.pathname !== target) {
+          el.remove();
+          const mm = main(); if (mm) { mm.style.transition = ""; mm.style.opacity = ""; }
+        }
+      }, 10000);
+    };
+    document.addEventListener("click", click, true);
+
     document.addEventListener("touchstart", down, { passive: true });
     document.addEventListener("touchmove", move, { passive: false });
     document.addEventListener("touchend", up, { passive: true });
@@ -170,6 +195,7 @@ export function ModeSwitch({ active, peek }: { active: Mode; /** A reel's pictur
       document.removeEventListener("touchend", up);
       document.removeEventListener("touchcancel", cancel);
       window.removeEventListener("wheel", wheel);
+      document.removeEventListener("click", click, true);
     };
   }, [active, peek, router]);
 

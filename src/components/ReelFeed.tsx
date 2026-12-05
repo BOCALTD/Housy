@@ -98,17 +98,25 @@ export function ReelFeed({ initial, pages, tab, signedIn, canPost, filter = null
     return () => io.disconnect();
   }, [rows.length]);
 
+  // Changing reel starts the new one and pauses the rest. This runs only when the reel changes: a like, comment or follow
+  // updates the counts in `rows`, and re-running it then would seek the playing clip and cut its sound for a moment.
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
   useEffect(() => {
-    // Load this one and the next two in the background; nothing is ever unloaded, so going back never downloads again.
-    for (const i of [active - 1, active, active + 1, active + 2]) if (i >= 0 && i < rows.length) loaded.current.add(i);
     setPaused(false); setProgress(0);
     vids.current.forEach((v, i) => {
-      if (i === active) { v.currentTime = v.currentTime || 0; v.play().catch(() => { /* autoplay with sound blocked: stays paused until a tap */ }); }
+      if (i === active) { if (v.paused) v.play().catch(() => { /* autoplay with sound blocked: stays paused until a tap */ }); }
       else v.pause();
     });
     songs.current.forEach((a, i) => { if (i !== active) a.pause(); });
-    const r = rows[active];
+    const r = rowsRef.current[active];
     const timer = r && signedIn ? setTimeout(() => void watched(r.id, 3), 3000) : null;
+    return () => { if (timer) clearTimeout(timer); };
+  }, [active, signedIn]);
+
+  useEffect(() => {
+    // Load this one and the next two in the background; nothing is ever unloaded, so going back never downloads again.
+    for (const i of [active - 1, active, active + 1, active + 2]) if (i >= 0 && i < rows.length) loaded.current.add(i);
     // Near the end, fetch the next page.
     if (active >= rows.length - 2 && page + 1 < total && !loading.current) {
       loading.current = true;
@@ -117,8 +125,7 @@ export function ReelFeed({ initial, pages, tab, signedIn, canPost, filter = null
         setPage(m.page); setTotal(m.pages);
       }).catch(() => {}).finally(() => { loading.current = false; });
     }
-    return () => { if (timer) clearTimeout(timer); };
-  }, [active, rows, page, total, tab, signedIn]);
+  }, [active, rows.length, page, total, tab, filter]);
 
   useEffect(() => { vids.current.forEach((v) => { v.muted = muted; }); songs.current.forEach((a) => { a.muted = muted; }); }, [muted]);
 
@@ -149,6 +156,28 @@ export function ReelFeed({ initial, pages, tab, signedIn, canPost, filter = null
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   });
+
+  // A mouse wheel or trackpad flick moves exactly one reel and glides there. Left to itself, the wheel nudges the feed a
+  // little per notch and the snap then jerks it, sometimes past a reel.
+  const goRef = useRef(go);
+  goRef.current = go;
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    let lock = 0, acc = 0, quietTimer: ReturnType<typeof setTimeout> | undefined;
+    const wheel = (e: WheelEvent) => {
+      if (sheet || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      const now = Date.now();
+      acc += e.deltaY;
+      clearTimeout(quietTimer); quietTimer = setTimeout(() => { acc = 0; }, 180);
+      if (now < lock || Math.abs(acc) < 30) return;
+      goRef.current(acc > 0 ? 1 : -1);
+      acc = 0; lock = now + 700;
+    };
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => { el.removeEventListener("wheel", wheel); clearTimeout(quietTimer); };
+  }, [sheet]);
 
   function togglePlay() {
     const v = vids.current.get(active); if (!v) return;
@@ -230,7 +259,7 @@ export function ReelFeed({ initial, pages, tab, signedIn, canPost, filter = null
       {rows.map((r, i) => {
         const near = loaded.current.has(i);
         return (
-          <section key={r.id} className="rf-slide" data-i={i} aria-label={`Reel ${i + 1} of ${rows.length}${r.caption ? `: ${r.caption}` : ""}`}>
+          <section key={r.id} className={`rf-slide${i === active ? " is-on" : ""}`} data-i={i} aria-label={`Reel ${i + 1} of ${rows.length}${r.caption ? `: ${r.caption}` : ""}`}>
             <video
               ref={(v) => { if (v) vids.current.set(i, v); else vids.current.delete(i); }}
               className="rf-video" src={near ? `/reels/${r.id}/video` : undefined} poster={r.poster ?? undefined} preload={i === active || i === active + 1 ? "auto" : "metadata"}

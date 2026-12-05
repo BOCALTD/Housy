@@ -984,3 +984,10 @@ body:has(.rf-page) .site-footer, body:has(.rf-page) .back-to-top { display: none
   body:has(.frame:not(.site) .rail) .rf-top-left { left: calc(var(--rail-w) + 16px); }
   body:has(.frame.mini:not(.site) .rail) .rf-top-left { left: calc(84px + 16px); }
 }
+/* Moving between reels: one reel at a time (a fast swipe cannot skip several), and each fades in as it arrives and out as
+   it leaves. */
+.rf-slide { scroll-snap-stop: always; }
+@media (prefers-reduced-motion: no-preference) {
+  .rf-slide > * { transition: opacity .45s ease, transform .45s ease; }
+  .rf-slide:not(.is-on) > * { opacity: .35; transform: scale(.985); }
+}

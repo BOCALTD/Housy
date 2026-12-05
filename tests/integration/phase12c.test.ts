@@ -127,7 +127,7 @@ test("likes, saves, shares and comments: one per person, private saves, no links
   await assert.rejects(addComment(a, reel.id, "x".repeat(501)), /500/);
   await assert.rejects(addComment(a, reel.id, "great, see https://spam.example"), /Links are not allowed/);
   await addComment(a, reel.id, "Is the garden shared?");
-  await assert.rejects(addComment(a, reel.id, "Is the garden shared?"), /already said/);
+  await assert.rejects(addComment(a, reel.id, "Is the garden shared?"), /just posted that/, "an accidental double send is stopped");
   const cs = await commentsFor(reel.id);
   assert.equal(cs.total, 1);
   assert.match(cs.rows[0].authorName, /^a \S\.$/, "comments show a short name only");
@@ -260,9 +260,16 @@ test("reel comments: reply, like, delete your own, and hidden comments take thei
   assert.deepEqual(await toggleCommentLike(chi, top.id), { liked: true, likes: 2 });
   assert.deepEqual(await toggleCommentLike(chi, top.id), { liked: false, likes: 1 });
   const page = await commentsFor(reel.id, 0, bola);
-  assert.equal(page.total, 3);
+  assert.equal(page.total, 1, "the count is of comments; replies are counted under each comment");
   const t = page.rows.find((x) => x.id === top.id)!;
   assert.deepEqual(t.replies.map((r) => r.id), [r1.id, r2.id]);
+  assert.equal(t.replies.find((r) => r.id === r2.id)!.replyToId, r1.id, "a reply knows which reply it answers");
+  assert.equal(t.replies.filter((r) => r.replyToId === r1.id).length, 1, "so each reply can show how many replies it has");
+  assert.equal((await discover({ viewerId: null, tab: "trending" })).rows.find((r) => r.id === reel.id)?.comments ?? 1, 1, "the reel's comment count leaves replies out");
+  // Saying the same words again in the thread later is fine (only a double send within a minute is stopped).
+  await withPlatformAdmin("system", (tx) => tx.reelComment.updateMany({ where: { id: r2.id }, data: { createdAt: new Date(Date.now() - 120_000) } }));
+  const again = await addComment(ada, reel.id, "Thanks", r1.id);
+  await deleteComment(ada, again.id);
   assert.equal(t.likes, 1); assert.equal(t.liked, true); assert.equal(t.mine, false); assert.equal(t.replies[0].mine, true);
   // Only your own; the replies and likes go with it.
   await assert.rejects(deleteComment(bola, top.id), /own comments/);

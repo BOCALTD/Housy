@@ -228,7 +228,8 @@ async function cards(reels: ReelRow[], viewerId: string | null, whyBy = new Map<
   const ids = reels.map((r) => r.id);
   const [likes, comments, shares, mine, authors, listings] = await Promise.all([
     withPublic((tx) => tx.reelLike.groupBy({ by: ["reelId"], where: { reelId: { in: ids } }, _count: true })),
-    withPublic((tx) => tx.reelComment.groupBy({ by: ["reelId"], where: { reelId: { in: ids }, status: "VISIBLE" }, _count: true })),
+    // The count on a reel is its comments; replies are counted under each comment.
+    withPublic((tx) => tx.reelComment.groupBy({ by: ["reelId"], where: { reelId: { in: ids }, status: "VISIBLE", parentId: null }, _count: true })),
     withPublic((tx) => tx.reelShare.groupBy({ by: ["reelId"], where: { reelId: { in: ids } }, _count: true })),
     viewerId ? withUser(viewerId, async (tx) => ({
       likes: await tx.reelLike.findMany({ where: { userId: viewerId, reelId: { in: ids } }, select: { reelId: true } }),
@@ -376,8 +377,7 @@ export async function reelsByAuthor(authorId: string, limit = 6) {
  */
 export async function commentsFor(reelId: string, page = 0, viewerId: string | null = null) {
   const top = { reelId, status: "VISIBLE" as const, parentId: null };
-  const [total, topCount, tops] = await Promise.all([
-    withPublic((tx) => tx.reelComment.count({ where: { reelId, status: "VISIBLE" } })),
+  const [topCount, tops] = await Promise.all([
     withPublic((tx) => tx.reelComment.count({ where: top })),
     withPublic((tx) => tx.reelComment.findMany({ where: top, orderBy: { createdAt: "desc" }, skip: Math.max(0, page) * COMMENT_PAGE, take: COMMENT_PAGE })),
   ]);
@@ -388,9 +388,9 @@ export async function commentsFor(reelId: string, page = 0, viewerId: string | n
     viewerId && ids.length ? withPublic((tx) => tx.reelCommentLike.findMany({ where: { commentId: { in: ids }, userId: viewerId }, select: { commentId: true } })) : Promise.resolve([]),
   ]);
   const pics = await avatarsFor([...tops, ...replies].map((c) => c.userId)).catch(() => new Map<string, string>());
-  const rows: ThreadComment[] = buildThreads([...tops, ...replies].map((c) => ({ id: c.id, parentId: c.parentId, authorName: c.authorName, authorId: c.userId, body: c.body, createdAt: c.createdAt, avatar: pics.get(c.userId) ?? null })),
+  const rows: ThreadComment[] = buildThreads([...tops, ...replies].map((c) => ({ id: c.id, parentId: c.parentId, authorName: c.authorName, authorId: c.userId, body: c.body, createdAt: c.createdAt, avatar: pics.get(c.userId) ?? null, replyToId: c.replyToId })),
     new Map(counts.map((c) => [c.commentId, c._count])), new Set(mine.map((m) => m.commentId)), viewerId);
-  return { total, page, pages: Math.max(1, Math.ceil(topCount / COMMENT_PAGE)), rows };
+  return { total: topCount, page, pages: Math.max(1, Math.ceil(topCount / COMMENT_PAGE)), rows };
 }
 
 /** The clip or its still picture, in the asked-for range. Anyone can get a published reel; an author can also see their own while it waits. */
@@ -482,8 +482,10 @@ export async function addComment(userId: string, reelId: string, body: string, r
       text = withMention(text, { authorName: parent.authorName, isReply: !!parent.parentId }).slice(0, 500);
     }
     const parentId = parent ? threadRoot(parent) : null;
-    if (await tx.reelComment.findFirst({ where: { reelId, userId, body: text, parentId } })) throw new Error("You already said that here");
-    const c = await tx.reelComment.create({ data: { reelId, userId, authorName: shortName(u.name), body: text, parentId } });
+    // Saying the same thing again in a thread is fine (a "thank you" to two people); only an accidental double send, the
+    // same words to the same place within a minute, is stopped.
+    if (await tx.reelComment.findFirst({ where: { reelId, userId, body: text, parentId, replyToId: parent?.id ?? null, createdAt: { gte: new Date(Date.now() - 60_000) } } })) throw new Error("You just posted that. It is already in the thread.");
+    const c = await tx.reelComment.create({ data: { reelId, userId, authorName: shortName(u.name), body: text, parentId, replyToId: parent?.id ?? null } });
     if (parent && parent.userId !== userId) await notify(tx, parent.userId, { kind: "reel", title: `${shortName(u.name)} replied to your comment`, body: text.slice(0, 120), link: `/reels/${r.id}` });
     else if (!parent && r.authorId !== userId) await notify(tx, r.authorId, { kind: "reel", title: `${shortName(u.name)} commented on your reel`, body: text.slice(0, 120), link: `/reels/${r.id}` });
     return c;

@@ -5092,9 +5092,12 @@ model ReelComment {
   createdAt DateTime      @default(now()) @map("created_at")
   /// The first comment of the thread this one replies to (null for a comment on the reel itself).
   parentId  String?       @map("parent_id")
+  /// The exact comment or reply this answers (a reply to a reply points at that reply), for per-reply counts.
+  replyToId String?       @map("reply_to_id")
 
   @@index([reelId, createdAt])
   @@index([parentId, createdAt])
+  @@index([replyToId])
   @@map("reel_comments")
 }
 

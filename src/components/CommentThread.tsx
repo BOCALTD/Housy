@@ -45,6 +45,7 @@ export function CommentThread({ initial, total: total0, signedIn, onSignIn, acti
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<Set<string>>(new Set());
+  const [closed, setClosed] = useState<Set<string>>(new Set());
   const [flash, setFlash] = useState<string | null>(null);
   const [reporting, setReporting] = useState<string | null>(null);
   const [reason, setReason] = useState("");
@@ -77,7 +78,8 @@ export function CommentThread({ initial, total: total0, signedIn, onSignIn, acti
     const c = out.comment;
     if (c.parentId) { setList((l) => l.map((t) => (t.id === c.parentId ? { ...t, replies: [...t.replies, c] } : t))); setOpen((o) => new Set(o).add(c.parentId!)); }
     else setList((l) => [c, ...l]);
-    setTotal((n) => n + 1); onCount?.(1);
+    // The count is of comments; a reply is counted under the comment (and the reply) it answers.
+    if (!c.parentId) { setTotal((n) => n + 1); onCount?.(1); }
     setBody(""); setReplyTo(null); setFlash(c.id); scrollTo(c.id);
   }
   async function like(c: ThreadComment) {
@@ -94,7 +96,7 @@ export function CommentThread({ initial, total: total0, signedIn, onSignIn, acti
     const out = await actions.remove(c.id);
     if (!out.ok) { toast.error(out.error ?? "That did not work"); return; }
     setList((l) => (c.parentId ? l.map((t) => (t.id === c.parentId ? { ...t, replies: t.replies.filter((r) => r.id !== c.id) } : t)) : l.filter((t) => t.id !== c.id)));
-    setTotal((n) => Math.max(0, n - out.deleted)); onCount?.(-out.deleted);
+    if (!c.parentId) { setTotal((n) => Math.max(0, n - 1)); onCount?.(-1); }
     if (replyTo && (replyTo.id === c.id || replyTo.root === c.id)) setReplyTo(null);
     toast.success("Comment deleted.");
   }
@@ -111,8 +113,10 @@ export function CommentThread({ initial, total: total0, signedIn, onSignIn, acti
     setList((l) => [...l, ...rows.filter((r) => !l.some((x) => x.id === r.id))]);
   }
 
-  const item = (c: ThreadComment, isReply: boolean) => {
+  const item = (c: ThreadComment, isReply: boolean, thread?: ThreadComment[]) => {
     const target = replyTo?.id === c.id;
+    // How many replies answer this: every reply in the thread for a comment, the replies to it for a reply.
+    const answers = isReply ? (thread ?? []).filter((r) => r.replyToId === c.id).length : c.replies.length;
     return (
       <li key={c.id} data-cid={c.id} className={`ct-item${isReply ? " ct-reply" : ""}${target ? " is-target" : ""}${flash === c.id ? " is-new" : ""}`}>
         <span className="ct-av" aria-hidden="true">{c.avatar ? <img src={c.avatar} alt="" /> : initials(c.authorName)}</span>
@@ -124,6 +128,7 @@ export function CommentThread({ initial, total: total0, signedIn, onSignIn, acti
               <Heart on={c.liked} /><span>{c.likes || ""}</span>
             </button>
             <button type="button" className="ct-btn" onClick={() => startReply(c)} aria-label={`Reply to ${c.authorName}`}>Reply</button>
+            {isReply && answers ? <span className="ct-count" aria-label={`${answers} ${answers === 1 ? "reply" : "replies"} to this`}>{answers} {answers === 1 ? "reply" : "replies"}</span> : null}
             {c.mine && actions.remove ? <button type="button" className="ct-btn" onClick={() => void remove(c)}>Delete</button> : null}
             {!c.mine && signedIn && actions.report ? <button type="button" className="ct-btn" onClick={() => setReporting(reporting === c.id ? null : c.id)} aria-expanded={reporting === c.id}>Report</button> : null}
           </div>
@@ -133,13 +138,18 @@ export function CommentThread({ initial, total: total0, signedIn, onSignIn, acti
               <button className="btn small" type="submit">Send</button>
             </form>
           ) : null}
-          {!isReply && c.replies.length ? (
-            open.has(c.id) || c.replies.length <= 2 ? (
-              <ul className="ct-replies">{c.replies.map((r) => item(r, true))}</ul>
-            ) : (
-              <button type="button" className="ct-more-replies" onClick={() => setOpen((o) => new Set(o).add(c.id))}>View {c.replies.length} replies</button>
-            )
-          ) : null}
+          {!isReply && c.replies.length ? (() => {
+            const shown = open.has(c.id) || (c.replies.length <= 2 && !closed.has(c.id));
+            return (
+              <>
+                <button type="button" className="ct-more-replies" aria-expanded={shown} onClick={() => {
+                  if (shown) { setOpen((o) => { const n = new Set(o); n.delete(c.id); return n; }); setClosed((x) => new Set(x).add(c.id)); }
+                  else { setOpen((o) => new Set(o).add(c.id)); setClosed((x) => { const n = new Set(x); n.delete(c.id); return n; }); }
+                }}>{shown ? "Hide" : "View"} {answers} {answers === 1 ? "reply" : "replies"}</button>
+                {shown ? <ul className="ct-replies">{c.replies.map((r) => item(r, true, c.replies))}</ul> : null}
+              </>
+            );
+          })() : null}
         </div>
       </li>
     );

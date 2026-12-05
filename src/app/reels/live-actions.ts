@@ -40,7 +40,7 @@ export async function commentOn(id: string, body: string, replyTo: string | null
   return run(async (u) => {
     const c = await addComment(u, id, body, typeof replyTo === "string" && replyTo ? replyTo.slice(0, 64) : null);
     const avatar = await avatarUrlFor(u).catch(() => null);
-    return { comment: { id: c.id, parentId: c.parentId, authorName: c.authorName, body: c.body, createdAt: c.createdAt.toISOString(), avatar, likes: 0, liked: false, mine: true, replies: [] } };
+    return { comment: { id: c.id, parentId: c.parentId, authorName: c.authorName, body: c.body, createdAt: c.createdAt.toISOString(), avatar, replyToId: c.replyToId, likes: 0, liked: false, mine: true, replies: [] } };
   });
 }
 export async function commentsPage(id: string, page: number) {

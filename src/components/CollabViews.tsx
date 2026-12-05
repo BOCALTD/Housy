@@ -212,7 +212,7 @@ export function CollabWorkspaceView({ w, extras, base }: { w: Workspace; extras:
           </section>
 
           <section className="card stack"><h2>Comments</h2>
-            <WorkspaceComments collabId={w.collab.id} threads={w.threads} total={w.comments.length} canWrite={!!(w.canWrite && w.can.comment)} />
+            <WorkspaceComments collabId={w.collab.id} threads={w.threads} total={w.threads.length} canWrite={!!(w.canWrite && w.can.comment)} />
           </section>
         </>
       ) : null}

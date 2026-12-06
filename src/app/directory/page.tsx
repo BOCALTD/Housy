@@ -14,6 +14,7 @@ import { PlaqueBadge } from "@/components/Awards";
 import { BadgeRow } from "@/components/Reputation";
 import { Flash, sp, type SP } from "@/components/ui";
 import { FollowButton } from "@/components/FollowButton";
+import { FollowCount } from "@/components/FollowCount";
 import { avatarsFor } from "@/lib/services/avatars";
 import { publicLogoUrl } from "@/lib/services/company-logo";
 
@@ -70,7 +71,7 @@ export default async function DirectoryPage({ searchParams: searchP }: { searchP
                 <div className="dir-badges"><CountryBadge country={countries.get(r.companyId ?? "")} compact />{trusts.get(r.targetId) ? <TrustBadge t={trusts.get(r.targetId)!} /> : null}{r.kind !== "AGENT" ? <GoldBadge tier={tiers.get(r.targetId) ?? "BASIC"} /> : null}</div>
                 {r.blurb ? <p className="small dir-blurb">{r.blurb}</p> : null}
                 <div className="dir-stats">
-                  <span><b>{r.followers}</b> {r.followers === 1 ? "follower" : "followers"}</span>
+                  <FollowCount targetId={r.targetId} initial={r.followers} />
                   {rep?.reviewCount ? <span><b>★ {rep.average.toFixed(1)}</b> · {rep.reviewCount} {rep.reviewCount === 1 ? "review" : "reviews"}</span> : <span className="muted">No reviews yet</span>}
                 </div>
                 <BadgeRow badges={rep?.badges ?? []} />

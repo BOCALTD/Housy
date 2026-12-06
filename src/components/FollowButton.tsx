@@ -1,11 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { toast } from "@/components/toast";
 import { toggleFollow } from "@/app/me/actions";
 import { undoAction } from "@/app/undo-actions";
 import { showUndo } from "./Toasts";
+import { FOLLOW_EVENT, type FollowChange } from "./FollowCount";
 
 /**
  * Follow an agent, company or developer without leaving the spot: the button changes at once, the server catches up behind
@@ -17,7 +18,14 @@ export function FollowButton({ kind, targetId, following: initial, signedIn, nam
   const router = useRouter();
   const [on, setOn] = useState(initial);
   const [pending, start] = useTransition();
-  const set = (v: boolean) => { setOn(v); onChange?.(v); };
+  const onRef = useRef(initial);
+  const set = (v: boolean) => {
+    // Tell any follower count for this profile to move with the button (only when it really changes).
+    if (onRef.current !== v) window.dispatchEvent(new CustomEvent<FollowChange>(FOLLOW_EVENT, { detail: { targetId, following: v } }));
+    onRef.current = v;
+    setOn(v);
+    onChange?.(v);
+  };
   const click = () => {
     if (!signedIn) { router.push(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`); return; }
     const next = !on;

@@ -56,7 +56,7 @@ export function Reactions({ kind, id, initial, signedIn, share, compact = false,
     const r = await shareStateAction(kind, id, on);
     if (!r.ok) { if (!quiet) toast.error(r.error); return; }
     setS(r.summary);
-    // Recorded quietly after a share or copy: that action's own message ("Shared.", "Link copied…") is the one to see,
+    // Recorded quietly after a share or copy: that action's own message ("Sent with the app you picked.", "Link copied…") is the one to see,
     // and the "Take back" link beside the buttons undoes it.
     if (quiet) return;
     showUndo(on ? "Added to what you shared" : "Share taken back", async () => {

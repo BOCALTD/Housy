@@ -108,7 +108,9 @@ export default function ShareButton({ kind, path, title, text, photos = [], vide
     let p: Promise<void>;
     try { p = navigator.share(data); } catch (e) { p = Promise.reject(e); }
     setBusy(true);
-    p.then(() => { done("Shared."); onShared?.(); return counted1(); })
+    // The browser never tells a page which app was picked, so the message says what is known: it went through their choice.
+    const where = kind === "property" && signedIn && onShared ? "It is listed under Shared by you in Saved." : kind === "reel" && signedIn ? "It counts on the reel's shares." : undefined;
+    p.then(() => { done("Sent with the app you picked.", where); onShared?.(); return counted1(); })
       .catch((e: Error) => {
         if (e?.name === "AbortError") { setProblem(""); return; } // they closed the share sheet: nothing was shared
         setProblem(withFiles ? "This device would not attach the file. Use Share link with an app, or download it below." : "Sharing did not open here. Use a button below or copy the link.");
@@ -117,9 +119,9 @@ export default function ShareButton({ kind, path, title, text, photos = [], vide
   }
 
   /** A share or copy worked: close the window, then say so in the pop-up message. */
-  function done(message: string) {
+  function done(message: string, description?: string) {
     box.current?.close();
-    toast.success(message);
+    toast.success(message, description ? { description } : undefined);
   }
 
   async function copy(what: "link" | "all") {

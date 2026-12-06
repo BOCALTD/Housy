@@ -671,6 +671,26 @@ export async function addComment(a: Actor, id: string, bodyInput: string, itemId
 }
 
 /** Like a workspace comment, or take the like back. Anyone who can see the workspace while it is open can. */
+/**
+ * Edit your own workspace comment or reply. It shows as "edited". The comment itself is an append-only record, so the edit
+ * is saved beside it: the original and every version stay for reports.
+ */
+export async function editCollabComment(a: Actor, commentId: string, bodyInput: string) {
+  let body = z.string().trim().min(1, "Write a comment").max(2000).parse(bodyInput);
+  return run(a, async (tx) => {
+    const c = await tx.collabComment.findFirst({ where: { id: commentId, authorId: a.userId }, include: { edits: { orderBy: { createdAt: "desc" }, take: 1 } } });
+    if (!c) throw new Error("You can only edit your own comments");
+    await open(tx, a, c.collaborationId, "COMMENT", true);
+    const current = c.edits[0]?.body ?? c.body;
+    // A reply keeps the "@Name" it started with.
+    const at = c.parentId ? /^@[\p{L}\p{N}_-]+\s/u.exec(c.body)?.[0] : undefined;
+    if (at && !body.startsWith("@")) body = `${at}${body}`.slice(0, 2000);
+    if (body === current) return { id: c.id, body: current, editedAt: c.edits[0]?.createdAt ?? null };
+    const e = await tx.collabCommentEdit.create({ data: { commentId: c.id, collaborationId: c.collaborationId, editorId: a.userId, body } });
+    return { id: c.id, body: e.body, editedAt: e.createdAt };
+  });
+}
+
 export async function toggleCollabCommentLike(a: Actor, commentId: string) {
   return run(a, async (tx) => {
     const c = await tx.collabComment.findUnique({ where: { id: commentId } });
@@ -709,13 +729,13 @@ export async function getWorkspace(a: Actor, id: string) {
       ? await Promise.all([
           tx.collabItem.findMany({ where: { collaborationId: id }, orderBy: { createdAt: "desc" } }),
           tx.collabTask.findMany({ where: { collaborationId: id }, orderBy: [{ status: "asc" }, { dueOn: "asc" }] }),
-          tx.collabComment.findMany({ where: { collaborationId: id }, orderBy: { createdAt: "asc" }, take: 300 }),
+          tx.collabComment.findMany({ where: { collaborationId: id }, orderBy: { createdAt: "asc" }, take: 300, include: { edits: { orderBy: { createdAt: "desc" }, take: 1, select: { body: true, createdAt: true } } } }),
         ])
       : [[], [], []];
     const likes = comments.length ? await tx.collabCommentLike.findMany({ where: { collaborationId: id }, select: { commentId: true, userId: true } }) : [];
     const likeCounts = new Map<string, number>(); for (const l of likes) likeCounts.set(l.commentId, (likeCounts.get(l.commentId) ?? 0) + 1);
     // Workspace comments read as a conversation: oldest first, replies under the comment they answer.
-    const threads = buildThreads(comments.map((m) => ({ id: m.id, parentId: m.parentId, authorName: m.authorName, authorId: m.authorId, body: m.body, createdAt: m.createdAt })),
+    const threads = buildThreads(comments.map((m) => ({ id: m.id, parentId: m.parentId, authorName: m.authorName, authorId: m.authorId, body: m.edits[0]?.body ?? m.body, createdAt: m.createdAt, editedAt: m.edits[0]?.createdAt ?? null })),
       likeCounts, new Set(likes.filter((l) => l.userId === a.userId).map((l) => l.commentId)), a.userId, "oldest");
     return {
       collab: c, side, me, supervisor, participants, plan, mode, tasks, comments, threads, events,

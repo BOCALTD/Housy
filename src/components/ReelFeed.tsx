@@ -7,7 +7,7 @@ import ShareButton from "@/components/ShareButton";
 import { shareText } from "@/lib/share-rules";
 import { PLATFORM_NAME } from "@/lib/labels";
 import type { ReelCard } from "@/lib/services/reels";
-import { commentOn, commentsPage, followAgent, likeComment, likeReel, morePage, removeComment, reportComment, reportReel, saveReel, watched } from "@/app/reels/live-actions";
+import { commentOn, commentsPage, editReelComment, followAgent, reelCommentsLive, likeComment, likeReel, morePage, removeComment, reportComment, reportReel, saveReel, watched } from "@/app/reels/live-actions";
 import { CommentThread, type ThreadActions } from "./CommentThread";
 import { Reactions } from "./Reactions";
 import { showUndo } from "./Toasts";
@@ -347,6 +347,8 @@ const reelThreadActions = (reelId: string): ThreadActions => ({
   like: (id) => likeComment(id),
   remove: (id) => removeComment(id),
   report: (id, reason) => reportComment(id, reason),
+  edit: (id, body) => editReelComment(id, body),
+  live: (since, typing) => reelCommentsLive(reelId, since, typing),
 });
 
 function SheetView({ sheet, signedIn, moreSummary, onClose, onCommented, onSignIn }: { sheet: NonNullable<Sheet>; signedIn: boolean; moreSummary: { id: string; s: Summary } | null; onClose: () => void; onCommented: (id: string, delta: number) => void; onSignIn: (verb: string, id: string) => void }) {

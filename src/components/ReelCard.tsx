@@ -31,7 +31,7 @@ export function ReelView({ r, back, signedIn, detail = false }: { r: Card; back:
           <ShareButton kind="reel" small path={`/reels/${r.id}`} reelId={r.id} count={r.shares} signedIn={signedIn} video={`/reels/${r.id}/video`}
             title={r.caption || r.listingTitle || "Property reel"}
             text={shareText("reel", { title: r.caption || r.listingTitle || `A property reel by ${r.authorName}`, place: r.city, by: r.companyName ? `${r.authorName}, ${r.companyName}` : r.authorName }, PLATFORM_NAME)} />
-          {detail ? <span className="small muted">{r.comments} comments</span> : <Link className="btn small" href={`/reels/${r.id}`}>Comments ({r.comments})</Link>}
+          {detail ? <span className="small muted">{r.comments} {r.comments === 1 ? "comment" : "comments"}</span> : <Link className="btn small" href={`/reels/${r.id}`}>Comments ({r.comments})</Link>}
           {!r.mine && signedIn ? (
             <details className="inline"><summary>Report</summary>
               <form action={reportAction} className="stack"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="kind" value="REEL" /><input type="hidden" name="back" value={back} />

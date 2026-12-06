@@ -75,8 +75,16 @@ test("two companies collaborate on an authorised deal, and neither gains unrestr
   assert.equal(await withTenant(B.companyId, bAgent.userId, (tx) => tx.collabItem.count()), 1);
   // B's own work in the workspace is B's to put in, and A sees it the same way.
   await addTask(asCompany(bAgent), c.id, { title: "Introduce a buyer", assigneeId: bAgent.userId });
-  await addComment(asCompany(bAgent), c.id, "I have two interested buyers");
+  const bc = await addComment(asCompany(bAgent), c.id, "I have two interested buyers");
   assert.equal((await getWorkspace(asCompany(aAgent), c.id)).comments.length, 1);
+  // Only the author edits a comment; both sides see the new wording marked edited, and the original stays on record.
+  const { editCollabComment } = await import("../../src/lib/services/collab");
+  await assert.rejects(editCollabComment(asCompany(aAgent), bc.id, "Not mine"), /own comments/);
+  await editCollabComment(asCompany(bAgent), bc.id, "I have three interested buyers");
+  const seenByA = (await getWorkspace(asCompany(aAgent), c.id)).threads.find((t) => t.id === bc.id)!;
+  assert.equal(seenByA.body, "I have three interested buyers");
+  assert.ok(seenByA.editedAt);
+  assert.equal((await getWorkspace(asCompany(aAgent), c.id)).comments.find((x) => x.id === bc.id)!.body, "I have two interested buyers", "the original is kept");
 
   // A takes the deal back out: B can no longer read it. B's person leaves: B can no longer read anything.
   await revokeItem(asCompany(aAgent), shared.id, "Seller withdrew the instruction");

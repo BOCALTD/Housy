@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { prisma, withPublic, withUser, type Tx } from "../db";
+import type { Prisma } from "@/generated/prisma/client";
 import { logActivity } from "../audit";
 import { rateLimit } from "../ratelimit";
 import {
@@ -15,7 +16,7 @@ import { placeOriginal, readUploadFile, serveReel, takeUpload } from "./reel-med
 import { cleanChoice, type MusicChoice } from "../music-rules";
 import { comparableNaira } from "../match-rules";
 import { avatarsFor } from "./avatars";
-import { buildThreads, threadRoot, withMention, type ThreadComment } from "../comment-rules";
+import { buildThreads, threadRoot, withMention, type CommentTyper, type ThreadComment } from "../comment-rules";
 
 // Reels: short property videos by listed agents. Every reel is checked by the platform before it is public. People can like, save,
 // share, comment and report. Reach is organic: it comes from other people's engagement and never from a plan or a promotion.
@@ -388,7 +389,7 @@ export async function commentsFor(reelId: string, page = 0, viewerId: string | n
     viewerId && ids.length ? withPublic((tx) => tx.reelCommentLike.findMany({ where: { commentId: { in: ids }, userId: viewerId }, select: { commentId: true } })) : Promise.resolve([]),
   ]);
   const pics = await avatarsFor([...tops, ...replies].map((c) => c.userId)).catch(() => new Map<string, string>());
-  const rows: ThreadComment[] = buildThreads([...tops, ...replies].map((c) => ({ id: c.id, parentId: c.parentId, authorName: c.authorName, authorId: c.userId, body: c.body, createdAt: c.createdAt, avatar: pics.get(c.userId) ?? null, replyToId: c.replyToId })),
+  const rows: ThreadComment[] = buildThreads([...tops, ...replies].map((c) => ({ id: c.id, parentId: c.parentId, authorName: c.authorName, authorId: c.userId, body: c.body, createdAt: c.createdAt, avatar: pics.get(c.userId) ?? null, replyToId: c.replyToId, editedAt: c.editedAt })),
     new Map(counts.map((c) => [c.commentId, c._count])), new Set(mine.map((m) => m.commentId)), viewerId);
   return { total: topCount, page, pages: Math.max(1, Math.ceil(topCount / COMMENT_PAGE)), rows };
 }
@@ -486,9 +487,70 @@ export async function addComment(userId: string, reelId: string, body: string, r
     // same words to the same place within a minute, is stopped.
     if (await tx.reelComment.findFirst({ where: { reelId, userId, body: text, parentId, replyToId: parent?.id ?? null, createdAt: { gte: new Date(Date.now() - 60_000) } } })) throw new Error("You just posted that. It is already in the thread.");
     const c = await tx.reelComment.create({ data: { reelId, userId, authorName: shortName(u.name), body: text, parentId, replyToId: parent?.id ?? null } });
+    await tx.commentTyping.deleteMany({ where: { targetKind: "REEL", targetId: reelId, userId } });
     if (parent && parent.userId !== userId) await notify(tx, parent.userId, { kind: "reel", title: `${shortName(u.name)} replied to your comment`, body: text.slice(0, 120), link: `/reels/${r.id}` });
     else if (!parent && r.authorId !== userId) await notify(tx, r.authorId, { kind: "reel", title: `${shortName(u.name)} commented on your reel`, body: text.slice(0, 120), link: `/reels/${r.id}` });
     return c;
+  });
+}
+
+/**
+ * Edit your own comment or reply. It goes through the same checks as a new one, shows as "edited", and the earlier wording
+ * is kept (not shown) so a report can still see what was said.
+ */
+export async function editComment(userId: string, commentId: string, body: string) {
+  let text = commentSchema.parse(body);
+  await limited(`reel-comment:${userId}`, 40);
+  return system(async (tx) => {
+    const c = await tx.reelComment.findUnique({ where: { id: commentId } });
+    if (!c || c.userId !== userId) throw new Error("You can only edit your own comments");
+    if (c.status !== "VISIBLE") throw new Error("This comment was taken down, so it cannot be edited");
+    await livereel(tx, c.reelId);
+    if (c.replyToId) {
+      const to = await tx.reelComment.findUnique({ where: { id: c.replyToId }, select: { authorName: true, parentId: true } });
+      if (to) text = withMention(text, { authorName: to.authorName, isReply: !!to.parentId }).slice(0, 500);
+    }
+    if (text === c.body) return c;
+    const history = [...(Array.isArray(c.editHistory) ? (c.editHistory as unknown[]) : []), { body: c.body, at: (c.editedAt ?? c.createdAt).toISOString() }].slice(-20);
+    return tx.reelComment.update({ where: { id: c.id }, data: { body: text, editedAt: new Date(), editHistory: history as Prisma.InputJsonValue } });
+  });
+}
+
+const TYPING_SECONDS_COMMENTS = 6;
+
+/**
+ * While the comments are open: say you are typing (a comment, or a reply to someone), and get who else is typing, comments
+ * posted since, and comments edited since. Called every few seconds by the open comments.
+ */
+export async function commentsLive(userId: string | null, reelId: string, since: Date, typing: { replyToName: string | null } | "stop" | null) {
+  const now = new Date();
+  if (userId && typing) {
+    await system(async (tx) => {
+      if (typing === "stop") { await tx.commentTyping.deleteMany({ where: { targetKind: "REEL", targetId: reelId, userId } }); return; }
+      const u = await tx.user.findUnique({ where: { id: userId }, select: { name: true } });
+      const name = shortName(u?.name ?? "Someone");
+      await tx.commentTyping.upsert({
+        where: { targetKind_targetId_userId: { targetKind: "REEL", targetId: reelId, userId } },
+        create: { targetKind: "REEL", targetId: reelId, userId, name, replyToName: typing.replyToName?.slice(0, 80) ?? null, at: now },
+        update: { name, replyToName: typing.replyToName?.slice(0, 80) ?? null, at: now },
+      });
+    });
+  }
+  return system(async (tx) => {
+    const typers = await tx.commentTyping.findMany({ where: { targetKind: "REEL", targetId: reelId, at: { gt: new Date(now.getTime() - TYPING_SECONDS_COMMENTS * 1000) }, ...(userId ? { userId: { not: userId } } : {}) }, orderBy: { at: "asc" }, take: 5 });
+    const fresh = await tx.reelComment.findMany({ where: { reelId, status: "VISIBLE", createdAt: { gt: since } }, orderBy: { createdAt: "asc" }, take: 50 });
+    const edited = await tx.reelComment.findMany({ where: { reelId, status: "VISIBLE", editedAt: { gt: since } }, select: { id: true, body: true, editedAt: true }, take: 50 });
+    const pics = await avatarsFor(fresh.map((c) => c.userId)).catch(() => new Map<string, string>());
+    const rows: ThreadComment[] = fresh.map((c) => ({
+      id: c.id, parentId: c.parentId, authorName: c.authorName, body: c.body, createdAt: c.createdAt.toISOString(), avatar: pics.get(c.userId) ?? null,
+      replyToId: c.replyToId, editedAt: c.editedAt?.toISOString() ?? null, likes: 0, liked: false, mine: !!userId && c.userId === userId, replies: [],
+    }));
+    return {
+      now: now.toISOString(),
+      typing: typers.map((t): CommentTyper => ({ name: t.name, replyTo: t.replyToName })),
+      fresh: rows,
+      edits: edited.map((e) => ({ id: e.id, body: e.body, editedAt: e.editedAt!.toISOString() })),
+    };
   });
 }
 

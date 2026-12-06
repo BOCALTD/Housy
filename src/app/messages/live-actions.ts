@@ -2,7 +2,7 @@
 
 import { currentActor } from "@/lib/collab-session";
 import { messageFor } from "@/lib/forms";
-import { reactToMessage, sendLocation, sendMessage, setTyping } from "@/lib/services/messaging";
+import { editMessage, reactToMessage, sendLocation, sendMessage, setTyping } from "@/lib/services/messaging";
 import { chatMessage, type ChatMsg } from "@/lib/chat-shape";
 
 /** Send from the open chat without reloading the page; the message comes back to replace the one shown while sending. */
@@ -36,6 +36,16 @@ export async function sendLocationAction(conversationId: string, loc: { lat: num
   try {
     const { actor } = await currentActor();
     return { ok: true, message: chatMessage(await sendLocation(actor, conversationId, loc)) };
+  } catch (e) {
+    return { ok: false, error: messageFor(e) };
+  }
+}
+
+/** Edit your own written message (within 15 minutes of sending). Returns the message as it now reads. */
+export async function editChatAction(messageId: string, body: string): Promise<{ ok: true; message: ChatMsg } | { ok: false; error: string }> {
+  try {
+    const { actor } = await currentActor();
+    return { ok: true, message: chatMessage(await editMessage(actor, messageId, body)) };
   } catch (e) {
     return { ok: false, error: messageFor(e) };
   }

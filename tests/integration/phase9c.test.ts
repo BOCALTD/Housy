@@ -4,7 +4,7 @@
  */
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { prisma, withUser } from "../../src/lib/db";
+import { prisma, withPlatformAdmin, withUser } from "../../src/lib/db";
 import { createAsset, getAsset } from "../../src/lib/services/assets";
 import { registerSeeker, saveAgentProfile, saveCompanyProfile } from "../../src/lib/services/community";
 import { assignSubscription } from "../../src/lib/services/subscriptions";
@@ -12,10 +12,7 @@ import { myNotifications } from "../../src/lib/services/notifications";
 import { readSettings, saveSettings } from "../../src/lib/services/platform-settings";
 import { reviewListing, saveListingDraft, setListingStatus } from "../../src/lib/services/listings";
 import { asCompany, asPerson, createInvitation, respondInvitation, revokeParticipant, getWorkspace, suspendCollaboration } from "../../src/lib/services/collab";
-import {
-  blockUser, getConversation, liftMessagingPause, listConversations, moderationQueue, pauseMessaging, reportMessage, requestInspection, resolveReport, respondInspection, searchMessages,
-  sendMessage, sendPropertyCard, startConversation, unblockUser, unreadConversationCount,
-} from "../../src/lib/services/messaging";
+import { blockUser, editMessage, getConversation, liftMessagingPause, listConversations, messagesSince, moderationQueue, pauseMessaging, reportMessage, requestInspection, resolveReport, respondInspection, searchMessages, sendMessage, sendPropertyCard, startConversation, unblockUser, unreadConversationCount } from "../../src/lib/services/messaging";
 import { addMember, newCompany, newPlatformAdmin, relativeDate } from "./helpers";
 
 after(() => prisma.$disconnect());
@@ -84,6 +81,20 @@ test("only agents who take messages can be messaged first; a conversation is pri
   assert.equal(await withUser(stranger.userId, (tx) => tx.message.count()), 0);
   assert.equal((await listConversations(stranger.actor)).items.length, 0);
   await assert.rejects(sendMessage(s.actor, c.id, "x".repeat(4001)), /4,000/);
+
+  // Editing: only your own written messages, within 15 minutes; it shows as edited (to the other person too) and the
+  // earlier wording is kept for reports.
+  const m = await sendMessage(s.actor, c.id, "Can I view it on Saturdy?");
+  await assert.rejects(editMessage(asCompany(open), m.id, "Changed"), /own messages/);
+  await assert.rejects(editMessage(stranger.actor, m.id, "Changed"), /own messages/);
+  const fixed = await editMessage(s.actor, m.id, "Can I view it on Saturday?");
+  assert.equal(fixed.edits[0].body, "Can I view it on Saturday?");
+  assert.equal(fixed.body, "Can I view it on Saturdy?", "the message itself is an append-only record: the original stays");
+  assert.equal((await getConversation(asCompany(open), c.id)).messages.find((x) => x.id === m.id)!.edits[0].body, "Can I view it on Saturday?");
+  const theirs = await messagesSince(asCompany(open), c.id, new Date(), new Date(0));
+  assert.deepEqual(theirs.edits.map((e) => [e.id, e.body]), [[m.id, "Can I view it on Saturday?"]], "the other person's open chat gets the edit");
+  await assert.rejects(withUser(open.userId, (tx) => tx.messageEdit.create({ data: { messageId: m.id, conversationId: c.id, editorId: open.userId, body: "Forged" } })), /./, "the database refuses an edit by anyone but the sender");
+
 });
 
 test("phone numbers and email addresses are hidden unless the sender's plan includes them, or the platform blocks them outright", async () => {

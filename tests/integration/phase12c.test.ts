@@ -11,7 +11,7 @@ import { reviewListing, saveListingDraft, setListingStatus } from "../../src/lib
 import { assignSubscription } from "../../src/lib/services/subscriptions";
 import { myNotifications } from "../../src/lib/services/notifications";
 import {
-  addComment, commentsFor, decideReports, discover, getReel, listingChoices, moderateReel, myReels, mySaved, recordShare, reelQueue, reelMedia, reportTarget,
+  addComment, commentsFor, commentsLive, decideReports, editComment, discover, getReel, listingChoices, moderateReel, myReels, mySaved, recordShare, reelQueue, reelMedia, reportTarget,
   toggleLike, toggleSave, uploadReel, withdrawReel, toggleCommentLike, deleteComment, sharedLinkOpened,
 } from "../../src/lib/services/reels";
 import { computeMonth } from "../../src/lib/services/awards";
@@ -271,6 +271,24 @@ test("reel comments: reply, like, delete your own, and hidden comments take thei
   const again = await addComment(ada, reel.id, "Thanks", r1.id);
   await deleteComment(ada, again.id);
   assert.equal(t.likes, 1); assert.equal(t.liked, true); assert.equal(t.mine, false); assert.equal(t.replies[0].mine, true);
+  // Editing: only your own, it shows as edited, a reply keeps its "@name", and the earlier wording is kept for reports.
+  await assert.rejects(editComment(bola, top.id, "Not mine"), /own comments/);
+  const since = new Date(Date.now() - 1000);
+  const ed = await editComment(ada, top.id, "Is the garden shared with the other flats?");
+  assert.ok(ed.editedAt);
+  const edReply = await editComment(ada, r2.id, "Thank you");
+  assert.match(edReply.body, /^@\S+ Thank you$/, "the reply still names who it answers");
+  const hist = await withPlatformAdmin("system", (tx) => tx.reelComment.findUniqueOrThrow({ where: { id: top.id }, select: { editHistory: true } }));
+  assert.equal((hist.editHistory as { body: string }[])[0].body, top.body, "the earlier wording is kept");
+  assert.ok((await commentsFor(reel.id, 0, bola)).rows.find((x) => x.id === top.id)!.editedAt, "readers see it was edited");
+  // Live: Bola typing a reply to Ada shows to Chi but not to Bola; the edit and new comments come through since a moment.
+  await commentsLive(bola, reel.id, since, { replyToName: "Ada" });
+  const seenByChi = await commentsLive(chi, reel.id, since, null);
+  assert.deepEqual(seenByChi.typing.map((x) => x.replyTo), ["Ada"]);
+  assert.ok(seenByChi.edits.some((e) => e.id === top.id && /other flats/.test(e.body)));
+  assert.equal((await commentsLive(bola, reel.id, since, null)).typing.length, 0, "you do not see yourself typing");
+  await commentsLive(bola, reel.id, since, "stop");
+  assert.equal((await commentsLive(chi, reel.id, since, null)).typing.length, 0, "stopping clears it");
   // Only your own; the replies and likes go with it.
   await assert.rejects(deleteComment(bola, top.id), /own comments/);
   assert.deepEqual(await deleteComment(bola, r1.id), { deleted: 1 });

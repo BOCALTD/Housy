@@ -217,3 +217,14 @@ input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="
 .scan-frame { position: absolute; inset: 18% 14%; border: 3px solid rgba(255, 255, 255, .9); border-radius: 14px; box-shadow: 0 0 0 999px rgba(0, 0, 0, .28); pointer-events: none; }
 .scan-wait { position: absolute; color: #fff; font-size: 14px; }
 .ct-count { align-self: center; font-size: 12.5px; color: var(--muted); padding: 0 6px; }
+/* Edited comments and messages, and "Ada is typing a reply to Femi…" above the comment box. */
+.ct-edited { font-size: 12px; color: var(--muted); margin-left: 4px; }
+.ct-typing { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 13px; color: var(--muted); }
+.ct-dots { display: inline-flex; gap: 3px; }
+.ct-dots i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .35; animation: ct-dot 1.2s infinite ease-in-out; }
+.ct-dots i:nth-child(2) { animation-delay: .15s; } .ct-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes ct-dot { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: .9; transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .ct-dots i { animation: none; opacity: .6; } }
+.bubble-edited { font-size: 11px; opacity: .75; margin-right: 6px; font-style: italic; }
+.chat-editing { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 6px; padding: 6px 12px; border-left: 3px solid var(--brand, #E3A93F); background: color-mix(in srgb, var(--brand, #E3A93F) 12%, transparent); border-radius: 10px; font-size: 13px; }
+.edit-btn svg { display: block; }

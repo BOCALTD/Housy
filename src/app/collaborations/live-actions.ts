@@ -2,7 +2,7 @@
 
 import { currentActor } from "@/lib/collab-session";
 import { messageFor } from "@/lib/forms";
-import { addComment, toggleCollabCommentLike } from "@/lib/services/collab";
+import { addComment, editCollabComment, toggleCollabCommentLike } from "@/lib/services/collab";
 
 /** What the workspace comment thread calls from the browser: post or reply, like, delete your own. */
 type Out<T> = ({ ok: true } & T) | { ok: false; error?: string };
@@ -19,4 +19,7 @@ export async function postWorkspaceComment(collabId: string, body: string, reply
 }
 export async function likeWorkspaceComment(id: string) {
   return run(async (a) => toggleCollabCommentLike(a, id64(id)));
+}
+export async function editWorkspaceComment(id: string, body: string) {
+  return run(async (a) => { const c = await editCollabComment(a, id64(id), body); return { comment: { id: c.id, body: c.body, editedAt: c.editedAt ? c.editedAt.toISOString() : null } }; });
 }

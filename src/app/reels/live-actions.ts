@@ -2,7 +2,7 @@
 
 import { getSession } from "@/lib/auth";
 import { messageFor } from "@/lib/forms";
-import { addComment, commentsFor, deleteComment, toggleCommentLike, discover, recordShare, reportTarget, toggleLike, toggleSave, type ReelFilter, type Tab } from "@/lib/services/reels";
+import { addComment, commentsFor, commentsLive, deleteComment, editComment, toggleCommentLike, discover, recordShare, reportTarget, toggleLike, toggleSave, type ReelFilter, type Tab } from "@/lib/services/reels";
 import { follow, unfollow } from "@/lib/services/community";
 import { recordSignal } from "@/lib/services/signals";
 import { avatarUrlFor } from "@/lib/services/profile";
@@ -49,6 +49,17 @@ export async function commentsPage(id: string, page: number) {
 }
 export async function likeComment(id: string) {
   return run(async (u) => toggleCommentLike(u, id));
+}
+export async function editReelComment(id: string, body: string) {
+  return run(async (u) => { const c = await editComment(u, id, body); return { comment: { id: c.id, body: c.body, editedAt: c.editedAt?.toISOString() ?? null } }; });
+}
+/** The open comments ask every few seconds: who is typing, and what was posted or edited since. Anyone may watch; only a signed-in person can be "typing". */
+export async function reelCommentsLive(id: string, since: string, typing: { replyToName: string | null } | "stop" | null) {
+  const t = new Date(since);
+  const at = Number.isNaN(t.getTime()) || Date.now() - t.getTime() > 3_600_000 ? new Date(Date.now() - 10_000) : t;
+  const u = await who();
+  const clean = typing === "stop" ? "stop" : typing && typeof typing === "object" ? { replyToName: typeof typing.replyToName === "string" ? typing.replyToName.slice(0, 80) : null } : null;
+  return commentsLive(u, String(id).slice(0, 64), at, u ? clean : null);
 }
 export async function removeComment(id: string) {
   return run(async (u) => deleteComment(u, id));

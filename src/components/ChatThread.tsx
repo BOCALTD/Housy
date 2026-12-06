@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { dayLabel, timeLabel, type ChatMsg, type ChatReaction } from "@/lib/chat-shape";
+import { dayLabel, stillEditable, timeLabel, type ChatMsg, type ChatReaction } from "@/lib/chat-shape";
 import { MAX_FILE_BYTES, MAX_VOICE_MS, REACTIONS, fileLabel, formatBytes, formatDuration, isAudio, isImage, tallyReactions } from "@/lib/chat-files";
 import { confirmAction } from "./Confirm";
 import { LocationBubble, LocationShare } from "./ChatLocation";
 
 type Pending = ChatMsg & { state?: "sending" | "failed" };
 type LocIn = { lat: number; lng: number; label?: string; accuracyM?: number | null; source: "device" | "map" };
-type Live = { location: (id: string, loc: LocIn) => Promise<{ ok: true; message: ChatMsg } | { ok: false; error: string }>; typing: (id: string) => Promise<void>; react: (messageId: string, emoji: string | null) => Promise<{ ok: true; reactions: ChatReaction[] } | { ok: false; error: string }> };
+type Live = { edit?: (messageId: string, body: string) => Promise<{ ok: true; message: ChatMsg } | { ok: false; error: string }>; location: (id: string, loc: LocIn) => Promise<{ ok: true; message: ChatMsg } | { ok: false; error: string }>; typing: (id: string) => Promise<void>; react: (messageId: string, emoji: string | null) => Promise<{ ok: true; reactions: ChatReaction[] } | { ok: false; error: string }> };
 
 const naira = (kobo: unknown) => { try { return `₦${(BigInt(String(kobo)) / 100n).toLocaleString("en-NG")}`; } catch { return ""; } };
 const ACCEPT = "image/jpeg,image/png,image/webp,application/pdf,.docx,.xlsx,.pptx,text/plain,text/csv";
@@ -51,6 +51,7 @@ export function ChatThread({ conversationId, meId, initial, initialSeen, canRepl
   const [seen, setSeen] = useState<string | null>(initialSeen);
   const [text, setText] = useState("");
   const [typing, setTyping] = useState<string[]>([]);
+  const [editing, setEditing] = useState<{ id: string; before: string } | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [picker, setPicker] = useState<string | null>(null);
   const [rec, setRec] = useState<{ state: "recording" | "review"; started: number; ms: number; blob?: Blob; url?: string } | null>(null);
@@ -69,12 +70,13 @@ export function ChatThread({ conversationId, meId, initial, initialSeen, canRepl
       const q = new URLSearchParams({ after: last, ...(first ? { from: first } : {}) });
       const r = await fetch(`/api/messages/${conversationId}?${q}`, { cache: "no-store" });
       if (!r.ok) return;
-      const j = (await r.json()) as { messages: ChatMsg[]; seenUpTo: string | null; typing?: string[]; reactions?: (ChatReaction & { messageId: string })[] };
+      const j = (await r.json()) as { messages: ChatMsg[]; seenUpTo: string | null; typing?: string[]; reactions?: (ChatReaction & { messageId: string })[]; edits?: { id: string; body: string; masked: boolean; editedAt: string }[] };
+      const edits = new Map((j.edits ?? []).map((e) => [e.id, e]));
       setSeen(j.seenUpTo);
       setTyping(j.typing ?? []);
       setMsgs((all) => {
         const have = new Set(all.map((m) => m.id));
-        const merged: Pending[] = [...all, ...j.messages.filter((m) => !have.has(m.id))];
+        const merged: Pending[] = [...all, ...j.messages.filter((m) => !have.has(m.id))].map((m) => { const e = edits.get(m.id); return e && e.editedAt !== m.editedAt ? { ...m, body: e.body, masked: e.masked, editedAt: e.editedAt } : m; });
         if (!j.reactions) return merged;
         const by = new Map<string, ChatReaction[]>();
         for (const x of j.reactions) by.set(x.messageId, [...(by.get(x.messageId) ?? []), { emoji: x.emoji, userId: x.userId }]);
@@ -127,6 +129,17 @@ export function ChatThread({ conversationId, meId, initial, initialSeen, canRepl
     }
     const body = text.trim();
     if (!body) return;
+    if (editing && live.edit) {
+      const e = editing;
+      if (body === e.before) { cancelEdit(); return; }
+      setMsgs((all) => all.map((x) => (x.id === e.id ? { ...x, body, editedAt: new Date().toISOString() } : x)));
+      setEditing(null); setText("");
+      const r = await live.edit(e.id, body);
+      if (r.ok) setMsgs((all) => all.map((x) => (x.id === e.id ? { ...r.message, reactions: x.reactions } : x)));
+      else { setMsgs((all) => all.map((x) => (x.id === e.id ? { ...x, body: e.before } : x))); toast.error(r.error); }
+      box.current?.focus();
+      return;
+    }
     const temp: Pending = { id: `tmp-${Date.now()}`, senderId: meId, senderName: "You", kind: "TEXT", body, details: {}, masked: false, at: new Date().toISOString(), state: "sending" };
     setText(""); stick.current = true; lastTyping.current = 0;
     setMsgs((all) => [...all, temp]);
@@ -204,6 +217,14 @@ export function ChatThread({ conversationId, meId, initial, initialSeen, canRepl
     else { setMsgs((all) => all.map((x) => (x.id === m.id ? { ...x, reactions: before } : x))); toast.error(r.error); }
   }
 
+  /** Your own written messages can be edited for a short while after sending (the server holds the same limit). */
+  const canEdit = (m: Pending) => !!live.edit && canReply && m.senderId === meId && m.kind === "TEXT" && !m.state && stillEditable(m.at);
+  function startEdit(m: Pending) {
+    setEditing({ id: m.id, before: m.body }); setText(m.body); setPicker(null);
+    setTimeout(() => { const el = box.current; if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 30);
+  }
+  function cancelEdit() { setEditing(null); setText(""); }
+
   let lastDay = "";
   return (
     <div className="chat">
@@ -260,6 +281,7 @@ export function ChatThread({ conversationId, meId, initial, initialSeen, canRepl
                   {m.masked ? <p className="bubble-note">Contact details were hidden: the sender&apos;s plan does not include sharing them.</p> : null}
                   {extras?.[m.id] ?? null}
                   <span className="bubble-meta">
+                    {m.editedAt ? <span className="bubble-edited" title={`Edited ${timeLabel(m.editedAt, timeZone)}`}>edited</span> : null}
                     <time dateTime={m.at}>{timeLabel(m.at, timeZone)}</time>
                     {mine ? (m.state === "sending" ? <span className="clock" aria-label="Sending">🕓</span> : m.state === "failed" ? <span className="fail">Not sent</span> : <Ticks seen={isSeen} />) : null}
                   </span>
@@ -268,6 +290,7 @@ export function ChatThread({ conversationId, meId, initial, initialSeen, canRepl
                   <div className="bubble-react">
                     {tally.length ? <span className="reactions" aria-label={tally.map((t) => `${t.emoji} ${t.count}`).join(", ")}>{tally.map((t) => <span key={t.emoji} className={t.mine ? "mine" : undefined}>{t.emoji}{t.count > 1 ? <b>{t.count}</b> : null}</span>)}</span> : null}
                     {canReply ? <button type="button" className="react-btn" aria-label="React" aria-expanded={picker === m.id} onClick={() => setPicker((p) => (p === m.id ? null : m.id))}>{Icon.smile}</button> : null}
+                    {canEdit(m) ? <button type="button" className="react-btn edit-btn" aria-label="Edit this message" title="Edit" onClick={() => startEdit(m)}><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg></button> : null}
                     {picker === m.id ? (
                       <div className="react-pick" role="group" aria-label="Choose a reaction">
                         {REACTIONS.map((e) => <button key={e} type="button" aria-pressed={(m.reactions ?? []).some((r) => r.userId === meId && r.emoji === e)} onClick={() => void react(m, e)}>{e}</button>)}
@@ -300,7 +323,9 @@ export function ChatThread({ conversationId, meId, initial, initialSeen, canRepl
             )}
           </div>
         ) : (
-          <form className="composer" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+          <>
+          {editing ? <div className="chat-editing" role="status"><span>Editing your message</span><button type="button" className="ct-btn" onClick={cancelEdit} aria-label="Stop editing">✕</button></div> : null}
+          <form className="composer" onSubmit={(e) => { e.preventDefault(); void submit(); }} onKeyDown={(e) => { if (e.key === "Escape" && editing) { e.preventDefault(); cancelEdit(); } }}>
             <input ref={fileInput} type="file" accept={ACCEPT} hidden onChange={(e) => pick(e.target.files?.[0])} />
             <button type="button" className="composer-btn" aria-label="Attach a file" onClick={() => fileInput.current?.click()}>{Icon.clip}</button>
             <LocationShare start={{ lat: 6.5244, lng: 3.3792 }} onSend={async (loc) => {
@@ -327,6 +352,7 @@ export function ChatThread({ conversationId, meId, initial, initialSeen, canRepl
               <button type="submit" className="send" aria-label={file ? "Send file" : "Send"}>{Icon.send}</button>
             )}
           </form>
+          </>
         )
       ) : null}
     </div>

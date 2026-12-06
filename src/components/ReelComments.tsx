@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { commentOn, commentsPage, likeComment, removeComment, reportComment } from "@/app/reels/live-actions";
+import { commentOn, commentsPage, editReelComment, likeComment, reelCommentsLive, removeComment, reportComment } from "@/app/reels/live-actions";
 import type { ThreadComment } from "@/lib/comment-rules";
 import { CommentThread } from "./CommentThread";
 
@@ -15,7 +15,7 @@ export function ReelComments({ reelId, initial, total, pages, signedIn }: { reel
     <section className="card stack" aria-labelledby="reel-comments-h">
       <h2 id="reel-comments-h">Comments ({count})</h2>
       <CommentThread initial={initial} total={total} signedIn={signedIn} onSignIn={() => router.push(`/login?next=${encodeURIComponent(`/reels/${reelId}`)}`)}
-        actions={{ post: (b, r) => commentOn(reelId, b, r), like: likeComment, remove: removeComment, report: reportComment }}
+        actions={{ post: (b, r) => commentOn(reelId, b, r), like: likeComment, remove: removeComment, report: reportComment, edit: editReelComment, live: (since, typing) => reelCommentsLive(reelId, since, typing) }}
         hasMore={page + 1 < pages} onMore={async () => { const c = await commentsPage(reelId, page + 1); setPage(c.page); return c.rows; }}
         onCount={(d) => setCount((n) => Math.max(0, n + d))} rules="Be kind and stay on topic. Links are not allowed." />
     </section>

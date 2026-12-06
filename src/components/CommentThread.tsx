@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import type { ThreadComment } from "@/lib/comment-rules";
+import { typingLine, type CommentTyper, type ThreadComment } from "@/lib/comment-rules";
 import { confirmAction } from "./Confirm";
 
 /**
@@ -15,7 +15,18 @@ export type ThreadActions = {
   like: (id: string) => Promise<Out<{ liked: boolean; likes: number }>>;
   remove?: (id: string) => Promise<Out<{ deleted: number }>>;
   report?: (id: string, reason: string) => Promise<Out<object>>;
+  /** Edit your own comment or reply. */
+  edit?: (id: string, body: string) => Promise<Out<{ comment: { id: string; body: string; editedAt: string | null } }>>;
+  /**
+   * While the comments are open, every few seconds: say whether you are typing (and to whom), and get who else is typing,
+   * comments posted and comments edited since `since`.
+   */
+  live?: (since: string, typing: { replyToName: string | null } | "stop" | null) => Promise<LiveOut>;
 };
+export type LiveOut = { now: string; typing: CommentTyper[]; fresh: ThreadComment[]; edits: { id: string; body: string; editedAt: string }[] };
+
+/** The "@Name " a reply starts with is added by the server; the edit box shows only what the person wrote. */
+const withoutMention = (text: string) => text.replace(/^@[\p{L}\p{N}_-]+\s+/u, "");
 
 const initials = (s: string) => s.replace(/\[[^\]]*\]/g, " ").split(/\s+/).map((w) => w.replace(/[^\p{L}\p{N}]/gu, "")).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "•";
 function ago(iso: string) {
@@ -49,11 +60,68 @@ export function CommentThread({ initial, total: total0, signedIn, onSignIn, acti
   const [flash, setFlash] = useState<string | null>(null);
   const [reporting, setReporting] = useState<string | null>(null);
   const [reason, setReason] = useState("");
+  const [editing, setEditing] = useState<ThreadComment | null>(null);
+  const [typers, setTypers] = useState<CommentTyper[]>([]);
   const box = useRef<HTMLTextAreaElement>(null);
   const root = useRef<HTMLDivElement>(null);
+  const since = useRef(new Date(Date.now() - 5000).toISOString());
+  const typingOut = useRef<{ replyToName: string | null } | "stop" | null>(null);
+  const lastTypingSent = useRef(0);
+  const known = useRef(new Set<string>());
+  known.current = new Set(list.flatMap((c) => [c.id, ...c.replies.map((r) => r.id)]));
   useEffect(() => { setList(initial); }, [initial]);
   useEffect(() => { setTotal(total0); }, [total0]);
   useEffect(() => { if (!flash) return; const t = setTimeout(() => setFlash(null), 1800); return () => clearTimeout(t); }, [flash]);
+
+  // Live: who is typing, and comments and edits from others, every few seconds while the comments are open.
+  // Held in a ref: callers often build `actions` afresh on every render, and the loop must not restart each time.
+  const liveRef = useRef(actions.live);
+  liveRef.current = actions.live;
+  const hasLive = !!actions.live;
+  const liveFn = hasLive ? (since: string, t: { replyToName: string | null } | "stop" | null) => liveRef.current!(since, t) : null;
+  const onCountRef = useRef(onCount);
+  onCountRef.current = onCount;
+  useEffect(() => {
+    const liveFn = liveRef.current;
+    if (!liveFn) return;
+    let stopped = false;
+    const tick = async () => {
+      if (document.hidden) return;
+      const t = typingOut.current; typingOut.current = null;
+      const r = await liveFn(since.current, t).catch(() => null);
+      if (!r || stopped) return;
+      since.current = r.now;
+      setTypers(r.typing);
+      const fresh = r.fresh.filter((c) => !known.current.has(c.id));
+      if (fresh.length || r.edits.length) {
+        const edits = new Map(r.edits.map((e) => [e.id, e]));
+        const ed = (c: ThreadComment): ThreadComment => { const e = edits.get(c.id); return e && e.editedAt !== c.editedAt ? { ...c, body: e.body, editedAt: e.editedAt } : c; };
+        setList((l) => {
+          let next = l.map((c) => ({ ...ed(c), replies: c.replies.map(ed) }));
+          for (const c of fresh) {
+            if (c.parentId) next = next.map((t) => (t.id === c.parentId && !t.replies.some((x) => x.id === c.id) ? { ...t, replies: [...t.replies, c] } : t));
+            else if (!next.some((x) => x.id === c.id)) next = [c, ...next];
+          }
+          return next;
+        });
+        const tops = fresh.filter((c) => !c.parentId).length;
+        if (tops) { setTotal((n) => n + tops); onCountRef.current?.(tops); }
+      }
+    };
+    void tick();
+    const id = window.setInterval(() => void tick(), 3000);
+    return () => { stopped = true; window.clearInterval(id); if (typingOut.current || lastTypingSent.current) void liveFn(since.current, "stop").catch(() => {}); };
+  }, [hasLive]);
+  function typed(v: string) {
+    setBody(v);
+    if (!liveFn || editing) return;
+    const now = Date.now();
+    if (!v.trim()) { if (lastTypingSent.current) { typingOut.current = "stop"; lastTypingSent.current = 0; } return; }
+    if (now - lastTypingSent.current > 2500) {
+      lastTypingSent.current = now;
+      void liveFn(since.current, { replyToName: replyTo?.name ?? null }).then((r) => setTypers(r.typing)).catch(() => {});
+    }
+  }
 
   const scrollTo = (id: string) => requestAnimationFrame(() => root.current?.querySelector(`[data-cid="${id}"]`)?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
   const needSignIn = () => { if (onSignIn) onSignIn(); else toast("Sign in to take part."); };
@@ -62,6 +130,7 @@ export function CommentThread({ initial, total: total0, signedIn, onSignIn, acti
   function startReply(c: ThreadComment) {
     if (!signedIn) return needSignIn();
     const rootId = c.parentId ?? c.id;
+    if (editing) cancelEdit();
     setReplyTo({ id: c.id, root: rootId, name: c.authorName });
     setOpen((o) => new Set(o).add(rootId));
     scrollTo(c.id);
@@ -71,7 +140,9 @@ export function CommentThread({ initial, total: total0, signedIn, onSignIn, acti
     e.preventDefault();
     if (!signedIn) return needSignIn();
     const text = body.trim(); if (!text || busy) return;
+    if (editing) { await saveEdit(editing, text); return; }
     setBusy(true);
+    lastTypingSent.current = 0;
     const out = await actions.post(text, replyTo?.id ?? null).catch((): { ok: false; signIn?: true; error?: string } => ({ ok: false, error: "That did not send. Check your connection and try again." }));
     setBusy(false);
     if (!out.ok) { if (out.signIn) needSignIn(); else toast.error(out.error ?? "That did not work"); return; }
@@ -81,6 +152,22 @@ export function CommentThread({ initial, total: total0, signedIn, onSignIn, acti
     // The count is of comments; a reply is counted under the comment (and the reply) it answers.
     if (!c.parentId) { setTotal((n) => n + 1); onCount?.(1); }
     setBody(""); setReplyTo(null); setFlash(c.id); scrollTo(c.id);
+  }
+  function startEdit(c: ThreadComment) {
+    setReplyTo(null); setEditing(c); setBody(withoutMention(c.body));
+    scrollTo(c.id);
+    setTimeout(() => { const el = box.current; if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 60);
+  }
+  function cancelEdit() { setEditing(null); setBody(""); }
+  async function saveEdit(c: ThreadComment, text: string) {
+    if (!actions.edit) return;
+    if (text === withoutMention(c.body)) { cancelEdit(); return; }
+    setBusy(true);
+    const out = await actions.edit(c.id, text).catch((): { ok: false; signIn?: true; error?: string } => ({ ok: false, error: "That did not save. Check your connection and try again." }));
+    setBusy(false);
+    if (!out.ok) { if (out.signIn) needSignIn(); else toast.error(out.error ?? "That did not work"); return; }
+    update(c.id, (x) => ({ ...x, body: out.comment.body, editedAt: out.comment.editedAt }));
+    setEditing(null); setBody(""); setFlash(c.id);
   }
   async function like(c: ThreadComment) {
     if (!signedIn) return needSignIn();
@@ -118,10 +205,10 @@ export function CommentThread({ initial, total: total0, signedIn, onSignIn, acti
     // How many replies answer this: every reply in the thread for a comment, the replies to it for a reply.
     const answers = isReply ? (thread ?? []).filter((r) => r.replyToId === c.id).length : c.replies.length;
     return (
-      <li key={c.id} data-cid={c.id} className={`ct-item${isReply ? " ct-reply" : ""}${target ? " is-target" : ""}${flash === c.id ? " is-new" : ""}`}>
+      <li key={c.id} data-cid={c.id} className={`ct-item${isReply ? " ct-reply" : ""}${target || editing?.id === c.id ? " is-target" : ""}${flash === c.id ? " is-new" : ""}`}>
         <span className="ct-av" aria-hidden="true">{c.avatar ? <img src={c.avatar} alt="" /> : initials(c.authorName)}</span>
         <div className="ct-main">
-          <p className="ct-head"><strong>{c.authorName}</strong> <time className="ct-time" dateTime={c.createdAt} suppressHydrationWarning>{ago(c.createdAt)}</time>{target ? <span className="ct-tag">Replying</span> : null}</p>
+          <p className="ct-head"><strong>{c.authorName}</strong> <time className="ct-time" dateTime={c.createdAt} suppressHydrationWarning>{ago(c.createdAt)}</time>{c.editedAt ? <span className="ct-edited" title="Edited by its author">· edited</span> : null}{target ? <span className="ct-tag">Replying</span> : null}{editing?.id === c.id ? <span className="ct-tag">Editing</span> : null}</p>
           <Body text={c.body} />
           <div className="ct-acts">
             <button type="button" className={`ct-btn ct-like${c.liked ? " on" : ""}`} onClick={() => void like(c)} aria-pressed={c.liked} aria-label={`${c.liked ? "Unlike" : "Like"} ${c.authorName}'s comment${c.likes ? `, ${c.likes} likes` : ""}`}>
@@ -129,6 +216,7 @@ export function CommentThread({ initial, total: total0, signedIn, onSignIn, acti
             </button>
             <button type="button" className="ct-btn" onClick={() => startReply(c)} aria-label={`Reply to ${c.authorName}`}>Reply</button>
             {isReply && answers ? <span className="ct-count" aria-label={`${answers} ${answers === 1 ? "reply" : "replies"} to this`}>{answers} {answers === 1 ? "reply" : "replies"}</span> : null}
+            {c.mine && actions.edit ? <button type="button" className="ct-btn" onClick={() => startEdit(c)} aria-label={`Edit your ${isReply ? "reply" : "comment"}`}>Edit</button> : null}
             {c.mine && actions.remove ? <button type="button" className="ct-btn" onClick={() => void remove(c)}>Delete</button> : null}
             {!c.mine && signedIn && actions.report ? <button type="button" className="ct-btn" onClick={() => setReporting(reporting === c.id ? null : c.id)} aria-expanded={reporting === c.id}>Report</button> : null}
           </div>
@@ -160,19 +248,25 @@ export function CommentThread({ initial, total: total0, signedIn, onSignIn, acti
       {list.length === 0 ? <p className="muted small ct-empty">{emptyText}{signedIn ? " Be the first." : ""}</p> : <ul className="ct-list">{list.map((c) => item(c, false))}</ul>}
       {hasMore && onMore ? <button type="button" className="btn small ct-load" onClick={() => void more()}>More comments</button> : null}
       {signedIn ? (
-        <form className={`ct-form${replyTo ? " replying" : ""}`} onSubmit={(e) => void post(e)}>
+        <form className={`ct-form${replyTo || editing ? " replying" : ""}`} onSubmit={(e) => void post(e)}>
+          {typers.length ? <p className="ct-typing" aria-live="polite"><span className="ct-dots" aria-hidden="true"><i /><i /><i /></span>{typingLine(typers)}</p> : null}
+          {editing ? (
+            <p className="ct-replying" aria-live="polite">Editing your {editing.parentId ? "reply" : "comment"}
+              <button type="button" className="ct-cancel" onClick={cancelEdit} aria-label="Stop editing">×</button></p>
+          ) : null}
           {replyTo ? (
             <p className="ct-replying" aria-live="polite">Replying to <strong>{replyTo.name}</strong>
               <button type="button" className="ct-cancel" onClick={() => setReplyTo(null)} aria-label="Cancel the reply">×</button></p>
           ) : null}
           <div className="ct-row">
-            <textarea ref={box} value={body} rows={1} maxLength={maxLength} placeholder={replyTo ? `Reply to ${replyTo.name}` : placeholder} aria-label={replyTo ? `Your reply to ${replyTo.name}` : "Your comment"}
-              onChange={(e) => setBody(e.target.value)}
+            <textarea ref={box} value={body} rows={1} maxLength={maxLength} placeholder={editing ? "Edit your words" : replyTo ? `Reply to ${replyTo.name}` : placeholder} aria-label={editing ? "Edit your comment" : replyTo ? `Your reply to ${replyTo.name}` : "Your comment"}
+              onChange={(e) => typed(e.target.value)}
               onKeyDown={(e) => {
+                if (e.key === "Escape" && editing) { e.preventDefault(); e.stopPropagation(); cancelEdit(); return; }
                 if (e.key === "Escape" && replyTo) { e.preventDefault(); e.stopPropagation(); setReplyTo(null); }
                 if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); (e.currentTarget.form as HTMLFormElement | null)?.requestSubmit(); }
               }} />
-            <button className="btn primary" type="submit" disabled={busy || !body.trim()}>{busy ? "…" : replyTo ? "Reply" : "Post"}</button>
+            <button className="btn primary" type="submit" disabled={busy || !body.trim()}>{busy ? "…" : editing ? "Save" : replyTo ? "Reply" : "Post"}</button>
           </div>
           {rules ? <p className="small muted ct-rules">{rules}</p> : null}
         </form>

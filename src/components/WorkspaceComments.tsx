@@ -1,6 +1,6 @@
 "use client";
 
-import { likeWorkspaceComment, postWorkspaceComment } from "@/app/collaborations/live-actions";
+import { editWorkspaceComment, likeWorkspaceComment, postWorkspaceComment } from "@/app/collaborations/live-actions";
 import type { ThreadComment } from "@/lib/comment-rules";
 import { CommentThread } from "./CommentThread";
 
@@ -9,6 +9,6 @@ export function WorkspaceComments({ collabId, threads, total, canWrite }: { coll
   return (
     <CommentThread initial={threads} total={total} signedIn={canWrite} maxLength={2000} placeholder="Write a comment" emptyText="No comments yet."
       onSignIn={() => undefined}
-      actions={{ post: (b, r) => postWorkspaceComment(collabId, b, r), like: likeWorkspaceComment }} />
+      actions={{ post: (b, r) => postWorkspaceComment(collabId, b, r), like: likeWorkspaceComment, edit: editWorkspaceComment }} />
   );
 }

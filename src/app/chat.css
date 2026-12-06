@@ -155,3 +155,6 @@ body:has(.chat-shell) .site-footer, body:has(.chat-shell) .to-top { display: non
 .chat-map-wait { display: grid; place-items: center; height: 100%; font-size: 13px; color: var(--muted); }
 .loc-box { width: min(560px, calc(100vw - 32px)); }
 @media (max-width: 420px) { .composer-btn { width: 44px; height: 44px; } }
+/* An edited message reserves room for "edited" beside the time, so the label never sits on the words. */
+.bubble:has(.bubble-edited) .bubble-text { padding-right: 98px; }
+.card-bubble:has(.bubble-edited) .bubble-text { padding-right: 0; }

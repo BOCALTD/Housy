@@ -19,7 +19,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     const fromRaw = new URL(req.url).searchParams.get("from");
     const from = fromRaw ? new Date(fromRaw) : undefined;
     const r = await messagesSince(actor, id, after, from && !Number.isNaN(from.getTime()) ? from : undefined);
-    return NextResponse.json({ messages: r.messages.map(chatMessage), seenUpTo: r.seenUpTo?.toISOString() ?? null, typing: r.typing, reactions: r.reactions }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ messages: r.messages.map(chatMessage), seenUpTo: r.seenUpTo?.toISOString() ?? null, typing: r.typing, reactions: r.reactions, edits: r.edits }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }

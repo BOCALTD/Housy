@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
+import { EDIT_MINUTES, stillEditable } from "../chat-shape";
 import { prisma, withPlatformAdmin, withTenant, withUser, type Tx } from "../db";
 import { parseDateOnly, todayInLagos, formatDate } from "../dates";
 import { maskContactDetails, hasContactDetails } from "../subscription-rules";
@@ -90,6 +91,8 @@ async function post(tx: Tx, a: Actor, conversationId: string, p: Post) {
 const MESSAGE_EXTRAS = {
   attachment: { select: { id: true, name: true, mimeType: true, sizeBytes: true, durationMs: true } },
   reactions: { select: { emoji: true, userId: true } },
+  // The latest edit, if any: it is what everyone sees, marked "edited".
+  edits: { orderBy: { createdAt: "desc" }, take: 1, select: { body: true, masked: true, createdAt: true } },
 } satisfies Prisma.MessageInclude;
 
 // ---------- Starting and continuing ----------
@@ -137,6 +140,28 @@ export async function sendMessage(a: Actor, conversationId: string, bodyRaw: str
   return run(a, async (tx) => {
     if (replyToId && !(await tx.message.findFirst({ where: { id: replyToId, conversationId } }))) throw new Error("That message is not in this conversation");
     return post(tx, a, conversationId, { kind: "TEXT", body, replyToId });
+  });
+}
+
+
+/**
+ * Edit your own text message, within 15 minutes of sending. It is screened like a new message and shows as "edited". The
+ * message itself is an append-only record, so the edit is saved beside it: the original and every version stay for reports.
+ */
+export async function editMessage(a: Actor, messageId: string, bodyRaw: string) {
+  const body = bodySchema.pipe(z.string().min(1, "Write a message")).parse(bodyRaw);
+  return run(a, async (tx) => {
+    const m = await tx.message.findFirst({ where: { id: messageId, senderId: a.userId }, include: MESSAGE_EXTRAS });
+    if (!m) throw new Error("You can only edit your own messages");
+    if (m.kind !== "TEXT") throw new Error("Only written messages can be edited");
+    if (!stillEditable(m.createdAt)) throw new Error(`Messages can be edited for ${EDIT_MINUTES} minutes after sending.`);
+    const members = await membersOf(tx, m.conversationId);
+    for (const o of members.filter((x) => x.userId !== a.userId)) if (await blockedBetween(tx, a.userId, o.userId)) throw new Error(BLOCKED);
+    const screened = await screen(tx, a, body);
+    const current = m.edits[0]?.body ?? m.body;
+    if (screened.text === current) return m;
+    await tx.messageEdit.create({ data: { messageId: m.id, conversationId: m.conversationId, editorId: a.userId, body: screened.text, masked: m.masked || screened.masked } });
+    return tx.message.findUniqueOrThrow({ where: { id: m.id }, include: MESSAGE_EXTRAS });
   });
 }
 
@@ -264,9 +289,13 @@ export async function messagesSince(a: Actor, id: string, after: Date, reactions
     const typingSince = new Date(Date.now() - TYPING_SECONDS * 1000);
     // Reactions change on older messages too: the open chat gets them for everything it shows.
     const reactions = reactionsFrom ? await tx.messageReaction.findMany({ where: { conversationId: id, message: { createdAt: { gte: reactionsFrom } } }, select: { messageId: true, emoji: true, userId: true }, take: 2000 }) : [];
+    // Edited messages among those on screen, so an edit shows for everyone without reopening the chat.
+    const editRows = reactionsFrom ? await tx.messageEdit.findMany({ where: { conversationId: id, message: { createdAt: { gte: reactionsFrom } } }, orderBy: { createdAt: "asc" }, select: { messageId: true, body: true, masked: true, createdAt: true }, take: 1000 }) : [];
+    const latest = new Map(editRows.map((e) => [e.messageId, e]));
     return {
       messages, seenUpTo: seen.length ? new Date(Math.min(...seen.map((d) => d.getTime()))) : null,
       typing: others.filter((o) => o.typingAt && o.typingAt > typingSince).map((o) => o.name), reactions,
+      edits: [...latest.values()].map((e) => ({ id: e.messageId, body: e.body, masked: e.masked, editedAt: e.createdAt.toISOString() })),
     };
   });
 }

@@ -29,3 +29,12 @@ test("a reply to a reply joins the same thread and names the person", () => {
   assert.equal(withMention("@tunde thanks", { authorName: "Tunde Bello", isReply: true }), "@tunde thanks");
   assert.equal(withMention("Thanks!", { authorName: "Tunde", isReply: false }), "Thanks!");
 });
+
+test("the typing line says who is typing and whether it is a comment or a reply", async () => {
+  const { typingLine } = await import("../../src/lib/comment-rules");
+  assert.equal(typingLine([]), "");
+  assert.equal(typingLine([{ name: "Ada", replyTo: null }]), "Ada is typing a comment…");
+  assert.equal(typingLine([{ name: "Ada", replyTo: "Femi" }]), "Ada is typing a reply to Femi…");
+  assert.equal(typingLine([{ name: "Ada", replyTo: null }, { name: "Femi", replyTo: "Ada" }]), "Ada and Femi are typing…");
+  assert.equal(typingLine([{ name: "A", replyTo: null }, { name: "B", replyTo: null }, { name: "C", replyTo: null }]), "A, B and C are typing…");
+});

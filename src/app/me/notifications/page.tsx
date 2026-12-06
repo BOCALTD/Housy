@@ -42,7 +42,7 @@ export default async function NotificationsPage({ searchParams: spP }: { searchP
               <div className="note-text">
                 {n.link ? <NoticeLink id={n.id} href={n.link} unread={!n.readAt}><strong>{n.title}</strong></NoticeLink> : <strong>{n.title}</strong>}
                 <span className="note-dot" role="img" aria-label={n.readAt ? "Read" : "Unread"} />
-                <div className="small note-body">{n.body} · {formatDateTime(n.createdAt)}</div>
+                <div className="small note-body">{n.body ? `${n.body} · ` : ""}{formatDateTime(n.createdAt)}</div>
               </div>
               {n.readAt ? null : <form action={markReadAction}><input type="hidden" name="id" value={n.id} /><button className="btn" type="submit">Mark as read</button></form>}
             </div></li>))} />

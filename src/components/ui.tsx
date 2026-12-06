@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { cloneElement, isValidElement } from "react";
+import { Fold } from "./Fold";
 import { humanize, tone } from "@/lib/labels";
 
 export function Pill({ status, label }: { status: string; label?: string }) {
@@ -50,56 +52,29 @@ export function sp(searchParams: SP | undefined, key: string): string | undefine
   return Array.isArray(v) ? v[0] : v;
 }
 
-/** Show the first few items and fold the rest behind a "Show more" control, so long lists never stretch the page. */
+/** Marks rows past the limit hidden on the server, so a folded list arrives short (Fold shows more on request). */
+function foldRows(rows: React.ReactNode[], limit: number) {
+  return rows.map((r, i) => (i >= limit && isValidElement(r) ? cloneElement(r as React.ReactElement<Record<string, unknown>>, { "data-fold-hidden": "" }) : r));
+}
+
+/** Show the first few items; the control under the list shows more, then "Show less", so long lists never stretch the page. */
 export function ShowMore({ items, limit = 5, noun = "more" }: { items: React.ReactNode[]; limit?: number; noun?: string }) {
-  const head = items.slice(0, limit);
-  const rest = items.slice(limit);
-  return (
-    <>
-      <ul className="timeline">{head}</ul>
-      {rest.length > 0 ? (
-        <details className="inline">
-          <summary>Show {rest.length} {noun}</summary>
-          <ul className="timeline">{rest}</ul>
-        </details>
-      ) : null}
-    </>
-  );
+  return <Fold total={items.length} limit={limit} noun={noun}><ul className="timeline">{foldRows(items, limit)}</ul></Fold>;
 }
 
 /** Cards in a column: the first few show, the rest fold behind "Show more". Each item should be an <li> styled as a card. */
 export function CardMore({ items, limit = 6, noun = "more" }: { items: React.ReactNode[]; limit?: number; noun?: string }) {
-  const head = items.slice(0, limit);
-  const rest = items.slice(limit);
-  return (
-    <>
-      <ul className="card-list">{head}</ul>
-      {rest.length > 0 ? (
-        <details className="inline">
-          <summary>Show {rest.length} {noun}</summary>
-          <ul className="card-list">{rest}</ul>
-        </details>
-      ) : null}
-    </>
-  );
+  return <Fold total={items.length} limit={limit} noun={noun}><ul className="card-list">{foldRows(items, limit)}</ul></Fold>;
 }
 
-/** A table that shows the first rows and folds the rest behind "Show more", with the same column headings. */
+/** A table that shows the first rows and folds the rest behind "Show more", in one table with one set of column headings. */
 export function TableMore({ head, rows, limit = 10, noun = "more rows", stacked = false }: { head: React.ReactNode; rows: React.ReactNode[]; limit?: number; noun?: string; stacked?: boolean }) {
   // stacked: on phones each row becomes a small card, with every cell labelled from its data-label.
   const cls = stacked ? "stack-table" : undefined;
-  const first = rows.slice(0, limit);
-  const rest = rows.slice(limit);
   return (
-    <>
-      <div className="table-wrap"><table className={cls}><thead>{head}</thead><tbody>{first}</tbody></table></div>
-      {rest.length > 0 ? (
-        <details className="inline">
-          <summary>Show {rest.length} {noun}</summary>
-          <div className="table-wrap"><table className={cls}><thead>{head}</thead><tbody>{rest}</tbody></table></div>
-        </details>
-      ) : null}
-    </>
+    <Fold total={rows.length} limit={limit} noun={noun}>
+      <div className="table-wrap"><table className={cls}><thead>{head}</thead><tbody>{foldRows(rows, limit)}</tbody></table></div>
+    </Fold>
   );
 }
 

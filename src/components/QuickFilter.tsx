@@ -27,6 +27,8 @@ export function QuickFilter({ label, placeholder = "Type to narrow the list", ch
       if (words.length && !d.dataset.qfWasOpen) { d.dataset.qfWasOpen = d.open ? "1" : "0"; d.open = true; }
       if (!words.length && d.dataset.qfWasOpen) { d.open = d.dataset.qfWasOpen === "1"; delete d.dataset.qfWasOpen; }
     }
+    // While searching, folded rows count too (and the fold's buttons step aside).
+    root.toggleAttribute("data-qf-searching", words.length > 0);
     setCount(words.length ? { shown, all: rows.length } : null);
   }, [text]);
 

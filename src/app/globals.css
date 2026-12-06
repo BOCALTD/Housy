@@ -380,3 +380,15 @@ input[type="file"]::file-selector-button { min-height: 32px; margin-right: 10px;
 .addon-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
 .addon-grid > li { display: flex; flex-direction: column; }
 .addon-grid h3 { margin: 0; }
+/* Folded lists (components/Fold.tsx): rows past the limit are hidden until "Show more"; a search looks through all of them. */
+[data-fold-hidden] { display: none !important; }
+[data-qf-searching] [data-fold-hidden]:not([hidden]) { display: revert !important; }
+[data-qf-searching] .fold-ctl { display: none; }
+.fold-ctl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin-top: 12px; }
+.fold-btn { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--primary-text); font: 700 15px inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.fold-btn::after { content: "▾"; font-size: 12px; }
+.fold-btn.quiet { color: var(--muted); font-weight: 600; }
+.fold-btn.quiet::after { content: "▴"; }
+.fold-btn:hover { text-decoration: underline; }
+/* Anything marked hidden stays hidden, whatever display a list or card style gives it (a search hides rows this way). */
+[hidden] { display: none !important; }

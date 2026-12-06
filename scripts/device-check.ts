@@ -133,6 +133,13 @@ async function inspect(page: Page, touch: boolean) {
       const text = (n.textContent ?? "").trim();
       if (!el || seen.has(el) || text.length < 8 || !visible(el)) continue;
       seen.add(el);
+      // Text clipped out of sight on purpose (headings kept for screen readers, "sr-only" labels) is not on screen.
+      let clipped = false;
+      for (let a: Element | null = el; a && a !== document.body; a = a.parentElement) {
+        const cs = getComputedStyle(a), ar = a.getBoundingClientRect();
+        if ((cs.clip && cs.clip !== "auto") || (cs.clipPath && cs.clipPath !== "none") || (ar.width <= 2 && cs.overflow === "hidden")) { clipped = true; break; }
+      }
+      if (clipped) continue;
       const r = el.getBoundingClientRect();
       const line = parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.4;
       if (r.width > 0 && r.width < 48 && r.height > line * 4) squeezed.push(`${label(el)} ${Math.round(r.width)}x${Math.round(r.height)}`);

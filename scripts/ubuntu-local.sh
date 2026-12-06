@@ -37,8 +37,15 @@ if $START && command -v ss >/dev/null && ss -ltn "( sport = :$PORT )" | grep -q 
   done
   if [ -n "$OLD_PIDS" ]; then
     echo "== Stopping the older Housy running on port $PORT"
+    # A copy paused with Ctrl+Z ignores a stop request until woken, and a frozen one may never answer: wake it, ask it
+    # to stop, and if the port is still held after a few seconds, force it.
+    kill -CONT $OLD_PIDS 2>/dev/null || true
     kill $OLD_PIDS 2>/dev/null || true
-    for _ in $(seq 1 20); do ss -ltn "( sport = :$PORT )" | grep -q LISTEN || break; sleep 0.5; done
+    for _ in $(seq 1 12); do ss -ltn "( sport = :$PORT )" | grep -q LISTEN || break; sleep 0.5; done
+    if ss -ltn "( sport = :$PORT )" | grep -q LISTEN; then
+      kill -9 $OLD_PIDS 2>/dev/null || true
+      for _ in $(seq 1 10); do ss -ltn "( sport = :$PORT )" | grep -q LISTEN || break; sleep 0.5; done
+    fi
   fi
   if ss -ltn "( sport = :$PORT )" | grep -q LISTEN; then
     echo "Port $PORT is already in use by another program:"

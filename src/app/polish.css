@@ -376,3 +376,10 @@ details.more-figures > summary { display: inline-flex; padding: 9px 16px; border
 .hx-undo-go { background: #E3A93F; color: #14171C; }
 .hx-undo-no { background: transparent; color: rgba(255, 255, 255, .8); font-weight: 600; }
 .hx-undo-no:hover { background: rgba(255, 255, 255, .08); }
+
+/* Repost: put a property or reel in front of your followers on Housy. Green when reposted. */
+.btn.repost-btn { display: inline-flex; align-items: center; gap: 6px; }
+.btn.repost-btn.on { color: #12824C; border-color: #12824C; background: color-mix(in srgb, #12824C 10%, transparent); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.repost-btn.on { color: #2BD47D; border-color: #2BD47D; } }
+:root[data-theme="dark"] .btn.repost-btn.on { color: #2BD47D; border-color: #2BD47D; }
+.repost-list .repost-kind { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-right: 6px; }

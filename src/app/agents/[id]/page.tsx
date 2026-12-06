@@ -21,6 +21,7 @@ import ShareButton from "@/components/ShareButton";
 import { SignupNudge } from "@/components/SignupNudge";
 import { GUEST_REVIEWS, shareText } from "@/lib/share-rules";
 import { PLATFORM_NAME } from "@/lib/labels";
+import { repostsBy } from "@/lib/services/reposts";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata({ params: paramsP }: { params: Promise<{ id: string }> }) {
@@ -44,6 +45,7 @@ export default async function AgentPage({ params: paramsP, searchParams: searchP
   const [rep, list, session, trust, media] = await Promise.all([ensureReputation("AGENT", agent.userId), publicReviews("AGENT", agent.userId, page), getSession(), agentTrust(agent.userId), publicMediaFor(agent.userId).catch(() => ({ avatarUrl: null, coverUrl: null }))]);
   if (session && session.user.id !== agent.userId) void recordSignal(session.user.id, { kind: "AGENT_VIEW", agentId: agent.userId, companyId: agent.companyId });
   const awards = (await awardsFor([agent.userId])).get(agent.userId) ?? [];
+  const reposted = await repostsBy(agent.userId, 24).catch(() => []);
   const badges = (rep?.badges as string[] | undefined) ?? [];
   const comps = (rep?.components as Record<string, number> | undefined) ?? {};
   const here = `/agents/${agent.userId}`;
@@ -79,6 +81,14 @@ export default async function AgentPage({ params: paramsP, searchParams: searchP
       </ProfileHero>
       {guest ? <SignupNudge path={here} shared={sp(searchParams, "shared") === "1"} what={agent.displayName} perks={["Every review, badge and award", agent.acceptsMessages ? "Message them safely, without sharing your number" : "Follow them for new listings", "Save homes and get alerts"]} /> : null}
       <Flash searchParams={{ error: sp(searchParams, "error"), notice: sp(searchParams, "notice") }} />
+      {reposted.length ? (
+        <section className="card stack" aria-labelledby="agent-reposts-h">
+          <h2 id="agent-reposts-h">Reposted ({reposted.length})</h2>
+          <p className="small muted">Properties and reels {agent.displayName} put in front of their followers.</p>
+          <ShowMore noun="more reposts" limit={4} items={reposted.map((r) => (
+            <li key={`${r.kind}-${r.id}`} className="repost-list"><span className="repost-kind">{r.kind === "REEL" ? "Reel" : "Property"}</span><Link href={r.href}>{r.title}</Link> {r.place ? <span className="small muted">{r.place}</span> : null}</li>))} />
+        </section>
+      ) : null}
       <section className="card stack">
         <h2>Reviews ({list.total})</h2>
         <p className="small muted">Every review here is tied to a real conversation, viewing or deal. Areas rated: {CATEGORIES.map((c) => c.label).join(", ").toLowerCase()}.</p>

@@ -3,6 +3,7 @@ import type { ReelCard as Card } from "@/lib/services/reels";
 import { formatDate } from "@/lib/dates";
 import { Field, Pill } from "@/components/ui";
 import ShareButton from "@/components/ShareButton";
+import { RepostButton } from "@/components/RepostButton";
 import { shareText } from "@/lib/share-rules";
 import { PLATFORM_NAME } from "@/lib/labels";
 import ReelPlayer from "@/components/ReelPlayer";
@@ -28,6 +29,7 @@ export function ReelView({ r, back, signedIn, detail = false }: { r: Card; back:
         <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
           <form action={likeAction}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} /><button className="btn small" type="submit" aria-pressed={r.liked}>{r.liked ? "Liked" : "Like"} ({r.likes})</button></form>
           <form action={saveAction}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} /><button className="btn small" type="submit" aria-pressed={r.saved}>{r.saved ? "Saved" : "Save"}</button></form>
+          {r.mine ? null : <RepostButton kind="REEL" id={r.id} small initial={{ reposts: r.reposts, mine: r.reposted }} signedIn={signedIn} />}
           <ShareButton kind="reel" small path={`/reels/${r.id}`} reelId={r.id} count={r.shares} signedIn={signedIn} video={`/reels/${r.id}/video`} poster={r.poster}
             title={r.caption || r.listingTitle || "Property reel"}
             text={shareText("reel", { title: r.caption || r.listingTitle || `A property reel by ${r.authorName}`, place: r.city, by: r.companyName ? `${r.authorName}, ${r.companyName}` : r.authorName }, PLATFORM_NAME)} />

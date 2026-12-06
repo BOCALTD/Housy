@@ -6,6 +6,8 @@ import { reactAction, shareStateAction } from "@/app/reaction-actions";
 import type { Summary, Value } from "@/lib/services/reactions";
 import { showUndo } from "./Toasts";
 import ShareButton from "./ShareButton";
+import { RepostButton } from "./RepostButton";
+import type { RepostState } from "@/lib/services/reposts";
 import type { ShareKind } from "@/lib/share-rules";
 
 const Thumb = ({ down }: { down?: boolean }) => (
@@ -15,19 +17,21 @@ const Thumb = ({ down }: { down?: boolean }) => (
 );
 
 /**
- * Like, dislike and share for a property, reel or banner. One reaction each (tap again to clear it). Sharing goes through the share
- * window; once shared, "Shared · Take back" removes it from the count and from your list. Every change offers Undo.
+ * Like, dislike, repost and share for a property, reel or banner. One reaction each (tap again to clear it). Repost puts it in front
+ * of your followers on Housy; Share sends it out of Housy through the share window (counted quietly). Every change offers Undo.
  */
-export function Reactions({ kind, id, initial, signedIn, share, compact = false, noLike = false }: {
+export function Reactions({ kind, id, initial, signedIn, share, repost, compact = false, noLike = false }: {
   kind: "LISTING" | "REEL" | "BANNER"; id: string; initial: Summary; signedIn: boolean; compact?: boolean;
   /** Leave out the like button (the reel rail has its own heart). */
   noLike?: boolean;
   /** The share window's details; leave out for no share button (the reel rail has its own). */
   share?: { kind: ShareKind; path: string; title: string; text: string; photos?: string[] };
+  /** Show the repost button with this state (left out on your own property, and on banners). */
+  repost?: RepostState;
 }) {
   const [s, setS] = useState(initial);
   const [busy, setBusy] = useState(false);
-  const signIn = () => toast.message("Sign in to like, dislike or keep track of shares.", { action: { label: "Sign in", onClick: () => { window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`; } } });
+  const signIn = () => toast.message("Sign in to like or dislike.", { action: { label: "Sign in", onClick: () => { window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`; } } });
 
   async function react(v: "LIKE" | "DISLIKE") {
     if (!signedIn) return signIn();
@@ -49,21 +53,11 @@ export function Reactions({ kind, id, initial, signedIn, share, compact = false,
     });
   }
 
-  async function shared(on: boolean, quiet = false) {
-    if (!signedIn) { if (!quiet) signIn(); return; }
-    const before = s.shared;
-    if (before === on) return;
-    const r = await shareStateAction(kind, id, on);
-    if (!r.ok) { if (!quiet) toast.error(r.error); return; }
-    setS(r.summary);
-    // Recorded quietly after a share or copy: that action's own message ("Sent with the app you picked.", "Link copied…") is the one to see,
-    // and the "Take back" link beside the buttons undoes it.
-    if (quiet) return;
-    showUndo(on ? "Added to what you shared" : "Share taken back", async () => {
-      const u = await shareStateAction(kind, id, before);
-      if (u.ok) setS(u.summary);
-      return u.ok ? { ok: true as const, message: "Undone." } : { ok: false as const, error: u.error };
-    });
+  /** Recorded quietly after a share or copy (it counts on the item): that action's own message is the one to see. */
+  async function shared() {
+    if (!signedIn || s.shared) return;
+    const r = await shareStateAction(kind, id, true);
+    if (r.ok) setS(r.summary);
   }
 
   return (
@@ -74,10 +68,9 @@ export function Reactions({ kind, id, initial, signedIn, share, compact = false,
       <button type="button" className={`btn react${s.mine === "DISLIKE" ? " on down" : ""}`} aria-pressed={s.mine === "DISLIKE"} onClick={() => void react("DISLIKE")} aria-label={`Dislike, ${s.dislikes}`}>
         <Thumb down /><span>{s.dislikes}</span>
       </button>
-      {share ? <ShareButton kind={share.kind} path={share.path} title={share.title} text={share.text} photos={share.photos} signedIn={signedIn} small={compact} onShared={() => void shared(true, true)} /> : null}
-      {s.shared ? (
-        <span className="shared-chip">Shared{s.shares > 1 ? ` · ${s.shares} people` : ""} <button type="button" className="linklike" onClick={() => void shared(false)}>Take back</button></span>
-      ) : kind === "REEL" ? null : s.shares > 0 ? <span className="small muted">{s.shares} {s.shares === 1 ? "share" : "shares"}</span> : null}
+      {share ? <ShareButton kind={share.kind} path={share.path} title={share.title} text={share.text} photos={share.photos} signedIn={signedIn} small={compact} onShared={() => void shared()} /> : null}
+      {repost && kind !== "BANNER" ? <RepostButton kind={kind} id={id} initial={repost} signedIn={signedIn} small={compact} /> : null}
+      {kind !== "REEL" && s.shares > 0 ? <span className="small muted">{s.shares} {s.shares === 1 ? "share" : "shares"}</span> : null}
     </div>
   );
 }

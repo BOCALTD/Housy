@@ -16,6 +16,7 @@ import { placeOriginal, readUploadFile, serveReel, takeUpload } from "./reel-med
 import { cleanChoice, type MusicChoice } from "../music-rules";
 import { comparableNaira } from "../match-rules";
 import { avatarsFor } from "./avatars";
+import { reelsRepostedBy, repostStates } from "./reposts";
 import { buildThreads, threadRoot, withMention, type CommentTyper, type ThreadComment } from "../comment-rules";
 
 // Reels: short property videos by listed agents. Every reel is checked by the platform before it is public. People can like, save,
@@ -214,6 +215,8 @@ export interface ReelCard {
   /** The author's profile photo, when they have one. */
   authorAvatar: string | null;
   likes: number; comments: number; shares: number; liked: boolean; saved: boolean; why: string[]; mine: boolean;
+  /** Reposts to followers on Housy, and whether the viewer reposted it. */
+  reposts: number; reposted: boolean;
   /** The viewer follows the author. */
   following: boolean;
   /** The song under the reel. When it is not mixed into the clip, the player plays it from startSec at these volumes. */
@@ -243,6 +246,7 @@ async function cards(reels: ReelRow[], viewerId: string | null, whyBy = new Map<
   const trackIds = [...new Set(reels.map((r) => r.musicTrackId).filter((x): x is string => !!x))];
   const tracks = trackIds.length ? await withPublic((tx) => tx.musicTrack.findMany({ where: { id: { in: trackIds } }, select: { id: true, title: true, artist: true, licenceName: true, creditRequired: true } })) : [];
   const pics = await avatarsFor(reels.map((r) => r.authorId)).catch(() => new Map<string, string>());
+  const reposts = await repostStates("REEL", ids, viewerId).catch(() => new Map<string, { reposts: number; mine: boolean }>());
   const n = (rows: { reelId: string; _count: number }[], id: string) => rows.find((r) => r.reelId === id)?._count ?? 0;
   return reels.map((r) => {
     const a = authors.find((x) => x.userId === r.authorId), l = listings.find((x) => x.id === r.listingId);
@@ -251,6 +255,7 @@ async function cards(reels: ReelRow[], viewerId: string | null, whyBy = new Map<
       authorId: r.authorId, authorName: a?.displayName ?? "Agent", companyName: a?.companyName ?? "", listingRef: l?.publicRef ?? null, listingTitle: l?.title ?? null,
       authorAvatar: pics.get(r.authorId) ?? null,
       likes: n(likes, r.id), comments: n(comments, r.id), shares: n(shares, r.id), liked: mine.likes.some((x) => x.reelId === r.id), saved: mine.saves.some((x) => x.reelId === r.id),
+      reposts: reposts.get(r.id)?.reposts ?? 0, reposted: reposts.get(r.id)?.mine ?? false,
       why: whyBy.get(r.id) ?? [], mine: r.authorId === viewerId, following: mine.follows.some((f) => f.targetId === r.authorId),
       poster: r.posterKey ? `/reels/${r.id}/poster?v=${encodeURIComponent((r.posterKey.split("/").pop() ?? "1").slice(0, 40))}` : null,
       preparing: r.processing === "queued" || r.processing === "processing",
@@ -288,7 +293,8 @@ async function candidates(now: Date) {
   // Saves are private, so they are not part of public reach; they only shape one person's own suggestions.
   const [likes, shares, comments] = await Promise.all([
     withPublic((tx) => tx.reelLike.findMany({ where: { reelId: { in: ids } } })),
-    withPublic((tx) => tx.reelShare.findMany({ where: { reelId: { in: ids } } })),
+    // A repost to followers counts like a share.
+    withPublic(async (tx) => [...await tx.reelShare.findMany({ where: { reelId: { in: ids } } }), ...(await tx.repost.findMany({ where: { kind: "REEL", targetId: { in: ids } } })).map((x) => ({ reelId: x.targetId, userId: x.userId, createdAt: x.createdAt }))]),
     withPublic((tx) => tx.reelComment.findMany({ where: { reelId: { in: ids }, status: "VISIBLE" } })),
   ]);
   const userIds = [...new Set([...likes, ...shares, ...comments].map((x) => x.userId))];
@@ -334,7 +340,9 @@ export async function discover(o: { viewerId?: string | null; tab?: Tab; page?: 
   const viewer = o.viewerId ? await viewerProfile(o.viewerId) : null;
   let pool = feed;
   if (hasReelFilter(o.filter)) { const keep = await applyReelFilter(reels, o.filter!); pool = pool.filter((r) => keep.has(r.id)); }
-  if (tab === "following") pool = feed.filter((r) => viewer?.followedAuthors.has(r.authorId) || viewer?.followedCompanies.has(r.companyId));
+  // "Following" also has reels that the people you follow reposted, marked with who reposted them.
+  const repostedBy = tab === "following" && viewer ? await reelsRepostedBy([...viewer.followedAuthors], new Date(now.getTime() - FEED_WINDOW_DAYS * 864e5)).catch(() => new Map<string, string>()) : new Map<string, string>();
+  if (tab === "following") pool = pool.filter((r) => viewer?.followedAuthors.has(r.authorId) || viewer?.followedCompanies.has(r.companyId) || (repostedBy.has(r.id) && r.authorId !== o.viewerId));
   // Suggestions ("For you", "Popular") never offer someone their own reels or their own company's: those are under "Mine".
   if (o.viewerId && (tab === "foryou" || tab === "trending")) {
     const own = new Set((await withUser(o.viewerId, (tx) => tx.membership.findMany({ where: { userId: o.viewerId!, status: "ACTIVE" }, select: { companyId: true } }))).map((m) => m.companyId));
@@ -343,7 +351,10 @@ export async function discover(o: { viewerId?: string | null; tab?: Tab; page?: 
   const ranked = rankFeed(pool, now, tab === "trending" ? null : viewer);
   const page = Math.max(0, o.page ?? 0);
   const slice = ranked.slice(page * FEED_PAGE, page * FEED_PAGE + FEED_PAGE);
-  const rows = await cards(slice.map((s) => reels.find((r) => r.id === s.id)!), o.viewerId ?? null, new Map(slice.map((s) => [s.id, s.why])));
+  const reposterIds = [...new Set(slice.map((x) => repostedBy.get(x.id)).filter((x): x is string => !!x))];
+  const reposters = reposterIds.length ? new Map((await withPublic((tx) => tx.agentProfile.findMany({ where: { userId: { in: reposterIds }, listed: true }, select: { userId: true, displayName: true } }))).map((a) => [a.userId, a.displayName])) : new Map<string, string>();
+  const whyOf = (x: { id: string; why: string[] }) => { const by = repostedBy.get(x.id); return by && reposters.get(by) ? [`Reposted by ${reposters.get(by)}`, ...x.why] : x.why; };
+  const rows = await cards(slice.map((s) => reels.find((r) => r.id === s.id)!), o.viewerId ?? null, new Map(slice.map((s) => [s.id, whyOf(s)])));
   return { tab, page, total: ranked.length, pages: Math.max(1, Math.ceil(ranked.length / FEED_PAGE)), rows, ranked };
 }
 

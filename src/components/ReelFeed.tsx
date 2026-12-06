@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "@/components/toast";
 import ShareButton from "@/components/ShareButton";
+import { RepostButton } from "@/components/RepostButton";
 import { shareText } from "@/lib/share-rules";
 import { PLATFORM_NAME } from "@/lib/labels";
 import type { ReelCard } from "@/lib/services/reels";
@@ -296,6 +297,7 @@ export function ReelFeed({ initial, pages, tab, signedIn, canPost, filter = null
                   <span className="rf-ico"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 3 11 14M22 3l-7 19-4-8-8-4 19-7Z" /></svg></span><span className="rf-n">{short(r.shares)}</span>
                 </button>
               )}
+              {r.mine ? null : <RepostButton key={`rp-${r.id}`} kind="REEL" id={r.id} rail initial={{ reposts: r.reposts, mine: r.reposted }} signedIn={signedIn} onSignIn={() => needSignIn("repost reels", r.id)} onChange={(x) => patch(r.id, { reposts: x.reposts, reposted: x.mine })} />}
               <button type="button" className={`rf-act${r.saved ? " on" : ""}`} onClick={() => save(r)} aria-pressed={r.saved} aria-label={r.saved ? "Saved. Remove from saved" : "Save"}>
                 <span className="rf-ico"><Mark on={r.saved} /></span>
               </button>

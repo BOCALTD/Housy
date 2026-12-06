@@ -21,7 +21,7 @@ export default function ShareButton({ kind, path, title, text, photos = [], vide
   reelId?: string; count?: number; signedIn: boolean; small?: boolean;
   /** Drawn as an icon with its count in the reels side rail. */
   rail?: boolean;
-  /** Told when the person shared (the share sheet sent it, or they copied the link), to record "Shared by you". */
+  /** Told when the person shared (the share sheet sent it, or they copied the link), to count it on the item. */
   onShared?: () => void;
 }) {
   const box = useRef<HTMLDialogElement>(null);
@@ -109,7 +109,7 @@ export default function ShareButton({ kind, path, title, text, photos = [], vide
     try { p = navigator.share(data); } catch (e) { p = Promise.reject(e); }
     setBusy(true);
     // The browser never tells a page which app was picked, so the message says what is known: it went through their choice.
-    const where = kind === "property" && signedIn && onShared ? "It is listed under Shared by you in Saved." : kind === "reel" && signedIn ? "It counts on the reel's shares." : undefined;
+    const where = kind === "reel" && signedIn ? "It counts on the reel's shares. To show it to your followers on Housy, use Repost." : kind === "property" && signedIn ? "To show it to your followers on Housy, use Repost." : undefined;
     p.then(() => { done("Sent with the app you picked.", where); onShared?.(); return counted1(); })
       .catch((e: Error) => {
         if (e?.name === "AbortError") { setProblem(""); return; } // they closed the share sheet: nothing was shared

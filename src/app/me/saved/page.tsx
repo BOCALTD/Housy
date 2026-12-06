@@ -4,16 +4,21 @@ import { MAX_SAVED_SEARCHES, myWatched, mySearches } from "@/lib/services/alerts
 import { PURPOSES } from "@/lib/services/listings";
 import { humanize } from "@/lib/labels";
 import { Field, Flash, ShowMore, sp, type SP } from "@/components/ui";
-import { deleteSearchAction, saveSearchAction, toggleAlertsAction, unshareAction, unwatchAction } from "./actions";
-import { mySharedListings } from "@/lib/services/reactions";
+import { deleteSearchAction, saveSearchAction, toggleAlertsAction, unwatchAction } from "./actions";
+import { repostsBy, repostStates } from "@/lib/services/reposts";
+import { RepostButton } from "@/components/RepostButton";
 
-export const metadata = { title: "Saved searches and watched properties" };
+export const metadata = { title: "Saved searches, watched properties and reposts" };
 export const dynamic = "force-dynamic";
 
 export default async function SavedPage({ searchParams: searchP }: { searchParams?: Promise<SP> }) {
   const searchParams = await searchP;
   const user = await requireUser();
-  const [searches, watched, shared] = await Promise.all([mySearches(user.id), myWatched(user.id), mySharedListings(user.id)]);
+  const [searches, watched, reposted] = await Promise.all([mySearches(user.id), myWatched(user.id), repostsBy(user.id, 60)]);
+  const [lCounts, rCounts] = await Promise.all([
+    repostStates("LISTING", reposted.filter((r) => r.kind === "LISTING").map((r) => r.id), user.id),
+    repostStates("REEL", reposted.filter((r) => r.kind === "REEL").map((r) => r.id), user.id),
+  ]);
   const describe = (s: (typeof searches)[number]) => [s.purpose ? (s.purpose === "SALE" ? "Buy" : humanize(s.purpose)) : "", s.city, s.q ? `"${s.q}"` : "", s.maxKobo ? `up to ₦${Math.round(Number(s.maxKobo) / 100).toLocaleString("en-NG")}` : "", s.minBeds != null ? `${s.minBeds}+ beds` : ""].filter(Boolean).join(" · ");
   return (
     <div className="stack-lg">
@@ -54,13 +59,13 @@ export default async function SavedPage({ searchParams: searchP }: { searchParam
         )}
       </section>
 
-      <section className="card stack" aria-labelledby="shared-h">
-        <h2 id="shared-h">Shared by you ({shared.length})</h2>
-        {shared.length === 0 ? <p className="muted">Properties you share with the Share button are listed here. Taking a share back removes it from the property&apos;s share count.</p> : (
-          <ShowMore noun="more properties" limit={4} items={shared.map((r) => (
-            <li key={r.targetId}><div className="row between" style={{ width: "100%", flexWrap: "wrap", gap: 8 }}>
-              <div><Link href={`/properties/${r.listing!.publicRef}`}>{r.listing!.title}</Link> <span className="small muted">{r.listing!.city}</span></div>
-              <form action={unshareAction}><input type="hidden" name="listingId" value={r.targetId} /><button className="btn small" type="submit">Take back</button></form>
+      <section className="card stack" aria-labelledby="reposted-h">
+        <h2 id="reposted-h">Reposted by you ({reposted.length})</h2>
+        {reposted.length === 0 ? <p className="muted">Properties and reels you repost show here, on your profile, and to the people who follow you. Tap Repost on a property or reel to put it in front of them.</p> : (
+          <ShowMore noun="more reposts" limit={4} items={reposted.map((r) => (
+            <li key={`${r.kind}-${r.id}`} className="repost-list"><div className="row between" style={{ width: "100%", flexWrap: "wrap", gap: 8 }}>
+              <div><span className="repost-kind">{r.kind === "REEL" ? "Reel" : "Property"}</span><Link href={r.href}>{r.title}</Link> {r.place ? <span className="small muted">{r.place}</span> : null}</div>
+              <RepostButton kind={r.kind} id={r.id} small signedIn initial={(r.kind === "REEL" ? rCounts : lCounts).get(r.id) ?? { reposts: 1, mine: true }} />
             </div></li>))} />
         )}
       </section>

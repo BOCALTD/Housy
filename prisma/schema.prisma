@@ -4636,6 +4636,32 @@ model ContentShare {
   @@map("content_shares")
 }
 
+/// A person put someone else's property or reel in front of their followers on Housy. One per person per item.
+model Repost {
+  id        String      @id @default(uuid())
+  kind      ContentKind
+  targetId  String      @map("target_id")
+  userId    String      @map("user_id")
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  @@unique([kind, targetId, userId])
+  @@index([kind, targetId])
+  @@index([userId, createdAt])
+  @@map("reposts")
+}
+
+/// The reposter's owner and followers were told about this repost once; reposting again after taking it back is silent.
+model RepostNotice {
+  id        String      @id @default(uuid())
+  kind      ContentKind
+  targetId  String      @map("target_id")
+  userId    String      @map("user_id")
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  @@unique([kind, targetId, userId])
+  @@map("repost_notices")
+}
+
 /// How to reverse an everyday action someone just did, for the Undo button. It works once, for the same person, for a short time.
 model UndoEntry {
   id        String    @id @default(uuid())

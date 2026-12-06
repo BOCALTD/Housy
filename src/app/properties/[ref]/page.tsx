@@ -1,5 +1,6 @@
 import { Reactions } from "@/components/Reactions";
 import { reactionSummary } from "@/lib/services/reactions";
+import { repostButtonFor } from "@/lib/services/reposts";
 import { formatArea } from "@/lib/area";
 import { Captcha } from "@/components/Captcha";
 import { visitorIp } from "@/lib/request-ip";
@@ -81,7 +82,7 @@ export default async function PropertyPage({ params: paramsP, searchParams: sear
   const allPics = photos.filter((p) => p.kind !== "FLOOR_PLAN");
   // Visitors who are not signed in see the first few photos; the rest, the floor plans and the video tour are behind a free sign-up.
   const guest = !session;
-  const reactions = await reactionSummary("LISTING", listing.id, session?.user.id ?? null);
+  const [reactions, repost] = await Promise.all([reactionSummary("LISTING", listing.id, session?.user.id ?? null), repostButtonFor("LISTING", listing.id, session?.user.id ?? null).catch(() => null)]);
   const pics = guest ? allPics.slice(0, GUEST_PHOTOS) : allPics;
   const hiddenPics = allPics.length - pics.length;
   const here = `/properties/${listing.publicRef}`;
@@ -213,7 +214,7 @@ export default async function PropertyPage({ params: paramsP, searchParams: sear
 
       <aside className="card stack">
         <div className="row">
-          <Reactions kind="LISTING" id={listing.id} initial={reactions} signedIn={!guest} share={{ kind: "property", path: here, title: listing.title, photos: pics.map((ph) => `/photos/${ph.id}`),
+          <Reactions kind="LISTING" id={listing.id} initial={reactions} signedIn={!guest} repost={repost ?? undefined} share={{ kind: "property", path: here, title: listing.title, photos: pics.map((ph) => `/photos/${ph.id}`),
             text: shareText("property", {
               title: listing.title,
               price: `${formatMoney(listing.priceKobo, listing.currency)}${priceSuffix(listing.pricePeriod)}`,

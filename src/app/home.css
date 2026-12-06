@@ -868,6 +868,7 @@ body:has(.rf-page) .site-footer, body:has(.rf-page) .back-to-top { display: none
 .rf-act .rf-ico { display: grid; place-items: center; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .5)); }
 .rf-act.on { color: #FF3B5C; }
 .rf-act.on[aria-label^="Saved"] { color: #E3A93F; }
+.rf-act.rf-repost.on { color: #2BD47D; }
 .rf-n { font-size: 12px; font-weight: 700; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); color: #fff; }
 .rf-act:focus-visible, .rf-mute:focus-visible, .rf-post:focus-visible, .rf-avatar:focus-visible, .rf-follow:focus-visible { outline: 3px solid #E3A93F; outline-offset: 2px; border-radius: 12px; }
 @media (hover: hover) { .rf-act:hover .rf-ico { transform: scale(1.08); } }

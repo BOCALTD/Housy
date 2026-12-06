@@ -73,7 +73,7 @@ export default async function AgentPage({ params: paramsP, searchParams: searchP
         <div className="row">
           {agent.acceptsMessages && session && session.user.id !== agent.userId ? <Link className="btn primary" href={`/messages/new?to=${agent.userId}`}>Message</Link> : null}
           {!session || session.user.id !== agent.userId ? <FollowButton kind={followKind} targetId={agent.userId} following={followingNow} signedIn={!!session} name={agent.displayName} /> : null}
-          <ShareButton kind="agent" path={here} signedIn={!guest} title={agent.displayName}
+          <ShareButton kind="agent" path={here} signedIn={!guest} title={agent.displayName} poster={media.avatarUrl}
             text={shareText("agent", { title: agent.displayName, place: agent.headline, details: rep && rep.reviewCount > 0 ? [`★ ${rep.average.toFixed(1)} from ${rep.reviewCount} review${rep.reviewCount === 1 ? "" : "s"}`] : [], by: agent.companyName ? `Agent at ${agent.companyName}` : "Estate agent" }, PLATFORM_NAME)} />
         </div>
       </ProfileHero>

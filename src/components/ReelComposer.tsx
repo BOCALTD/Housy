@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useMediaAway } from "@/lib/use-media-away";
 import { toast } from "@/components/toast";
 import { MUSIC_GENRES, durationLabel } from "@/lib/music-rules";
 
@@ -35,6 +36,7 @@ export function ReelComposer({ tracks }: { tracks: Track[] }) {
   const sample = useRef<HTMLAudioElement | null>(null);
   const song = useRef<HTMLAudioElement>(null);
   const video = useRef<HTMLVideoElement>(null);
+  useMediaAway(() => [video.current, song.current, sample.current]);
   const track = tracks.find((t) => t.id === trackId) ?? null;
   const maxStart = track?.durationSec ? Math.max(0, Math.floor(track.durationSec - Math.max(5, clip?.seconds ?? 15))) : 0;
 

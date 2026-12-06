@@ -14,8 +14,10 @@ import { NETWORKS, networkLink, shareLink, type ShareKind } from "@/lib/share-ru
  * Every shared link opens the page again, greets the visitor and invites them to sign up; a signed-in sharer's link carries their
  * invite code.
  */
-export default function ShareButton({ kind, path, title, text, photos = [], video, reelId, count, signedIn, small = false, rail = false, onShared }: {
+export default function ShareButton({ kind, path, title, text, photos = [], video, poster, reelId, count, signedIn, small = false, rail = false, onShared }: {
   kind: ShareKind; path: string; title: string; text: string; photos?: string[]; video?: string;
+  /** The picture shown in the window's preview when there are no photos (a reel's cover). */
+  poster?: string | null;
   reelId?: string; count?: number; signedIn: boolean; small?: boolean;
   /** Drawn as an icon with its count in the reels side rail. */
   rail?: boolean;
@@ -25,7 +27,8 @@ export default function ShareButton({ kind, path, title, text, photos = [], vide
   const box = useRef<HTMLDialogElement>(null);
   const headId = `share-h-${useId().replace(/:/g, "")}`;
   const [url, setUrl] = useState("");
-  const [status, setStatus] = useState("");
+  // Only a problem shows inside the window (a pop-up message would sit behind it); a success closes it and says so above.
+  const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
   const [n, setN] = useState(count ?? 0);
   const [counted, setCounted] = useState(false);
@@ -65,7 +68,7 @@ export default function ShareButton({ kind, path, title, text, photos = [], vide
   }
 
   async function open() {
-    setStatus("");
+    setProblem("");
     await link();
     box.current?.showModal();
     void prepareFiles();
@@ -99,28 +102,33 @@ export default function ShareButton({ kind, path, title, text, photos = [], vide
   }
 
   function nativeShare(withFiles: boolean) {
-    if (!url) { setStatus("The link is still being made. Try again in a moment."); return; }
+    if (!url) { setProblem("The link is still being made. Try again in a moment."); return; }
     // With files attached many apps drop the separate link, so it goes in the words too; without files it goes once, as the link.
     const data: ShareData = withFiles && prepared ? { title, text: `${text}\n${url}`, files: prepared } : { title, text, url };
     let p: Promise<void>;
     try { p = navigator.share(data); } catch (e) { p = Promise.reject(e); }
     setBusy(true);
-    p.then(() => { setStatus("Shared"); onShared?.(); return counted1(); })
+    p.then(() => { done("Shared."); onShared?.(); return counted1(); })
       .catch((e: Error) => {
-        if (e?.name === "AbortError") { setStatus(""); return; } // they closed the share sheet: nothing was shared
-        setStatus(withFiles ? "This phone would not attach the file. Use Share link with an app, or download it below." : "Sharing did not open here. Use a button below or copy the link.");
+        if (e?.name === "AbortError") { setProblem(""); return; } // they closed the share sheet: nothing was shared
+        setProblem(withFiles ? "This device would not attach the file. Use Share link with an app, or download it below." : "Sharing did not open here. Use a button below or copy the link.");
       })
       .finally(() => setBusy(false));
+  }
+
+  /** A share or copy worked: close the window, then say so in the pop-up message. */
+  function done(message: string) {
+    box.current?.close();
+    toast.success(message);
   }
 
   async function copy(what: "link" | "all") {
     const u = await link();
     try {
       if (!(await copyText(what === "link" ? u : `${text}\n${u}`))) throw new Error("blocked");
-      toast.success(what === "link" ? "Link copied" : "Text and link copied");
       onShared?.();
-      setStatus(what === "link" ? "Link copied. It counts as a share when someone opens it." : "Text and link copied: paste them with the photos");
-    } catch { setStatus("Copying is blocked here. Press and hold the link to copy it."); }
+      done(what === "link" ? "Link copied. Paste it anywhere to share." : "Text and link copied. Paste them with the photos or video.");
+    } catch { setProblem("Copying is blocked here. Press and hold the link to copy it."); }
   }
 
   const ShareIcon = (
@@ -149,7 +157,7 @@ export default function ShareButton({ kind, path, title, text, photos = [], vide
           </div>
           <div className="share-preview">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {photos[0] ? <img src={photos[0]} alt="" loading="lazy" /> : <span className="share-preview-mark" aria-hidden="true">{ShareIcon}</span>}
+            {photos[0] || poster ? <img src={photos[0] ?? poster!} alt="" loading="lazy" /> : <span className="share-preview-mark" aria-hidden="true">{ShareIcon}</span>}
             <p className="small">{text.split("\n").slice(0, 3).join("\n")}</p>
           </div>
           {canShare ? (
@@ -166,7 +174,7 @@ export default function ShareButton({ kind, path, title, text, photos = [], vide
           <ul className="share-grid" aria-label="Share to">
             {NETWORKS.map((nw) => (
               <li key={nw.key}>
-                <a className={`share-net share-${nw.key}`} href={url ? networkLink(nw.key, url, text, title) : "#"} target={nw.key === "email" || nw.key === "sms" ? undefined : "_blank"} rel="noopener noreferrer" onClick={(e) => { if (!url) e.preventDefault(); }}>
+                <a className={`share-net share-${nw.key}`} href={url ? networkLink(nw.key, url, text, title) : "#"} target={nw.key === "email" || nw.key === "sms" ? undefined : "_blank"} rel="noopener noreferrer" onClick={(e) => { if (!url) { e.preventDefault(); return; } box.current?.close(); toast.info(`Opening ${nw.label}…`); }}>
                   <span className="share-dot" aria-hidden="true" />{nw.label}
                 </a>
               </li>
@@ -187,7 +195,7 @@ export default function ShareButton({ kind, path, title, text, photos = [], vide
             </details>
           ) : null}
           <p className="small muted">Whoever opens the link sees this page{kind === "property" ? " with the first photos and key details" : ""}, and is invited to sign up free to see more.{signedIn ? " If they join through your link, it counts towards your referral rewards." : ""}</p>
-          <p className="small" role="status" aria-live="polite">{status}</p>
+          {problem ? <p className="flash error share-problem" role="alert">{problem}</p> : null}
         </div>
       </dialog>
     </>

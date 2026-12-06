@@ -1,5 +1,6 @@
 "use client";
 
+import { useMediaAway } from "@/lib/use-media-away";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "@/components/toast";
@@ -62,6 +63,7 @@ export function ReelFeed({ initial, pages, tab, signedIn, canPost, filter = null
   const vids = useRef(new Map<number, HTMLVideoElement>());
   // Songs that are not mixed into the clip play alongside it, kept in step with the picture.
   const songs = useRef(new Map<number, HTMLAudioElement>());
+  useMediaAway(() => [...vids.current.values(), ...songs.current.values()]);
   const loading = useRef(false);
   const tap = useRef<{ t: number; timer: ReturnType<typeof setTimeout> | null }>({ t: 0, timer: null });
 
@@ -286,7 +288,7 @@ export function ReelFeed({ initial, pages, tab, signedIn, canPost, filter = null
                 <span className="rf-ico"><Bubble /></span><span className="rf-n">{short(r.comments)}</span>
               </button>
               {signedIn ? (
-                <ShareButton kind="reel" rail path={`/reels/${r.id}`} reelId={r.id} count={r.shares} signedIn={signedIn} video={`/reels/${r.id}/video`}
+                <ShareButton kind="reel" rail path={`/reels/${r.id}`} reelId={r.id} count={r.shares} signedIn={signedIn} video={`/reels/${r.id}/video`} poster={r.poster}
                   title={r.caption || r.listingTitle || "Property reel"}
                   text={shareText("reel", { title: r.caption || r.listingTitle || `A property reel by ${r.authorName}`, place: r.city, by: r.companyName ? `${r.authorName}, ${r.companyName}` : r.authorName }, PLATFORM_NAME)} />
               ) : (

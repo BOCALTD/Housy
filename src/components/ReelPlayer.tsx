@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useMediaAway } from "@/lib/use-media-away";
 
 type Music = { trackId: string; mixed: boolean; startSec: number; volume: number; originalVolume: number } | null;
 
@@ -8,6 +9,8 @@ type Music = { trackId: string; mixed: boolean; startSec: number; volume: number
 export default function ReelPlayer({ id, label, music = null, poster = null }: { id: string; label: string; music?: Music; poster?: string | null }) {
   const [on, setOn] = useState(false);
   const song = useRef<HTMLAudioElement>(null);
+  const vid = useRef<HTMLVideoElement>(null);
+  useMediaAway(() => [vid.current, song.current]);
   const side = music && !music.mixed ? music : null;
   if (!on) {
     return (
@@ -26,7 +29,7 @@ export default function ReelPlayer({ id, label, music = null, poster = null }: {
   };
   return (
     <>
-      <video className="reel-video" controls autoPlay playsInline src={`/reels/${id}/video`} poster={poster ?? undefined} aria-label={label}
+      <video ref={vid} className="reel-video" controls autoPlay playsInline src={`/reels/${id}/video`} poster={poster ?? undefined} aria-label={label}
         onPlay={(e) => sync(e.currentTarget, "play")} onPause={(e) => sync(e.currentTarget, "pause")} onTimeUpdate={(e) => sync(e.currentTarget, "time")}
         onVolumeChange={(e) => { if (song.current) song.current.muted = e.currentTarget.muted; }} />
       {side ? <audio ref={song} src={`/music/${side.trackId}/audio`} preload="auto" /> : null}

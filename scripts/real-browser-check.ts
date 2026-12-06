@@ -643,6 +643,10 @@ async function main() {
     await sheet.waitFor({ timeout: 8000 });
     await sheet.locator('button:has-text("Copy link")').click(); await s.waitForTimeout(800);
     const afterCopy = await count();
+    // A copy closes the window and says so in the pop-up message (never as stray text inside the window).
+    const closedAfterCopy = !(await s.locator("dialog.share-sheet[open]").count());
+    const copyMessage = await s.locator("[data-toast]").innerText().catch(() => "");
+    await btn.click(); await sheet.waitFor({ timeout: 8000 });
     await sheet.locator('button:has-text("Share link with an app")').click(); await s.waitForTimeout(800);
     const afterCancel = await count();
     const video = sheet.locator('button:has-text("Share the video and link")');
@@ -654,8 +658,9 @@ async function main() {
     const afterSend = await count();
     const calls = (await s.evaluate("window.__shares")) as { files: number; url?: string; fresh: boolean }[];
     const linkCall = calls[0], videoCall = calls[1];
-    const ok = n0 >= 0 && afterCopy === n0 && afterCancel === n0 && !!linkCall?.fresh && !!linkCall?.url && ready && !!videoCall?.fresh && videoCall.files === 1 && afterSend === n0 + 1;
-    await record(s, "reel share", ok, `count ${n0}; after copying the link ${afterCopy}; after cancelling the share sheet ${afterCancel}; ` +
+    const closedAfterSend = !(await s.locator("dialog.share-sheet[open]").count());
+    const ok = n0 >= 0 && afterCopy === n0 && closedAfterCopy && /copied/i.test(copyMessage) && afterCancel === n0 && !!linkCall?.fresh && !!linkCall?.url && ready && !!videoCall?.fresh && videoCall.files === 1 && afterSend === n0 + 1 && closedAfterSend;
+    await record(s, "reel share", ok, `count ${n0}; after copying the link ${afterCopy} (window closed ${closedAfterCopy}, message "${copyMessage.split("\n")[0]}"); after cancelling the share sheet ${afterCancel}; window closed after sending ${closedAfterSend}; ` +
       `link share opened from a fresh tap ${!!linkCall?.fresh}; video ready ${ready}; video share opened from a fresh tap ${!!videoCall?.fresh} with ${videoCall?.files ?? 0} file; after sending ${afterSend}`);
     await ctx.close();
   });

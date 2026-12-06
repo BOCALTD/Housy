@@ -59,7 +59,7 @@ export default async function CompanyPage({ params: paramsP, searchParams: searc
         {company.about ? <p style={{ whiteSpace: "pre-line", maxWidth: "65ch" }}>{company.about}</p> : null}
         <div className="row">
           {!ownCompany ? <FollowButton kind={followKind} targetId={company.companyId} following={followingNow} signedIn={!!session} name={company.displayName} /> : null}
-          <ShareButton kind="company" path={here} signedIn={!guest} title={company.displayName}
+          <ShareButton kind="company" path={here} signedIn={!guest} title={company.displayName} poster={logo}
             text={shareText("company", { title: company.displayName, place: company.tagline, details: rep && rep.reviewCount > 0 ? [`★ ${rep.average.toFixed(1)} from ${rep.reviewCount} review${rep.reviewCount === 1 ? "" : "s"}`] : [], by: company.kind === "DEVELOPER" ? "Property developer" : "Property company" }, PLATFORM_NAME)} />
         </div>
       </ProfileHero>

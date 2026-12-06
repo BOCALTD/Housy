@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useMediaAway } from "@/lib/use-media-away";
 
 /** A play and stop button for a song in the music library, with how far through it is. */
 export function TrackListen({ id, title }: { id: string; title: string }) {
@@ -8,6 +9,7 @@ export function TrackListen({ id, title }: { id: string; title: string }) {
   const [on, setOn] = useState(false);
   const [pct, setPct] = useState(0);
   useEffect(() => () => { a.current?.pause(); }, []);
+  useMediaAway(() => [a.current]);
   function toggle() {
     if (!a.current) {
       const el = new Audio(`/music/${id}/audio`);

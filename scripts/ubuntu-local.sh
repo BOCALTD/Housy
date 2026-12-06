@@ -16,7 +16,9 @@ DEMO=false; LAN=false; START=true; PORT=3000; REBUILD=false
 while [ $# -gt 0 ]; do
   case "$1" in
     --demo) DEMO=true ;; --lan) LAN=true ;; --no-start) START=false ;; --rebuild) REBUILD=true ;;
-    --port) shift; PORT="${1:-}"; [[ "$PORT" =~ ^[0-9]{2,5}$ ]] || { echo "Give a port number, for example --port 3001"; exit 1; } ;;
+    --port) shift; PORT="${1:-}"
+      # Ports below 1024 are reserved for the system (a typo like 300 for 3005 is refused at once, not after building).
+      { [[ "$PORT" =~ ^[0-9]{4,5}$ ]] && (( PORT >= 1024 && PORT <= 65535 )); } || { echo "Use a port number from 1024 to 65535, for example --port 3005"; exit 1; } ;;
     *) echo "Unknown option: $1"; exit 1 ;;
   esac
   shift
@@ -26,14 +28,26 @@ say() { printf '\n\033[1;33m== %s\033[0m\n' "$*"; }
 [ "$(id -u)" = 0 ] && { echo "Run this as your normal user, not with sudo (it asks for your password when it needs it)."; exit 1; }
 command -v sudo >/dev/null || { echo "This needs sudo."; exit 1; }
 
-# Check the port first, so a busy port is found before minutes of building, not after.
+# Check the port first, so a busy port is found before minutes of building, not after. An older Housy still running
+# from this folder (the usual case after an update) is stopped and replaced; anything else is left alone.
 if $START && command -v ss >/dev/null && ss -ltn "( sport = :$PORT )" | grep -q LISTEN; then
-  echo "Port $PORT is already in use by another program:"
-  sudo ss -ltnp "( sport = :$PORT )" | tail -n +2 || true
-  echo
-  echo "Either stop it:          sudo fuser -k $PORT/tcp   (then run this again)"
-  echo "or use another port:     bash scripts/ubuntu-local.sh --port $((PORT + 1))"
-  exit 1
+  OLD_PIDS=""
+  for pid in $(ss -ltnp "( sport = :$PORT )" 2>/dev/null | grep -o 'pid=[0-9]*' | cut -d= -f2 | sort -u); do
+    if [ "$(readlink -f "/proc/$pid/cwd" 2>/dev/null)" = "$(pwd -P)" ]; then OLD_PIDS="$OLD_PIDS $pid"; fi
+  done
+  if [ -n "$OLD_PIDS" ]; then
+    echo "== Stopping the older Housy running on port $PORT"
+    kill $OLD_PIDS 2>/dev/null || true
+    for _ in $(seq 1 20); do ss -ltn "( sport = :$PORT )" | grep -q LISTEN || break; sleep 0.5; done
+  fi
+  if ss -ltn "( sport = :$PORT )" | grep -q LISTEN; then
+    echo "Port $PORT is already in use by another program:"
+    ss -ltnp "( sport = :$PORT )" 2>/dev/null | tail -n +2 || true
+    echo
+    echo "Either stop it:          sudo fuser -k $PORT/tcp   (then run this again)"
+    echo "or use another port:     bash scripts/ubuntu-local.sh --port $((PORT + 1))"
+    exit 1
+  fi
 fi
 
 # Already built from this exact code, port and address: start straight away.

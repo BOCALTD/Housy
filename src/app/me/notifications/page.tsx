@@ -4,6 +4,7 @@ import { myNotifications } from "@/lib/services/notifications";
 import { formatDateTime } from "@/lib/dates";
 import { ShowMore, sp, type SP } from "@/components/ui";
 import { ListTools } from "@/components/ListTools";
+import { NoticeLink } from "@/components/NoticeLink";
 import { readSort, sortBy } from "@/lib/list-sort";
 
 const SORTS = [
@@ -37,8 +38,12 @@ export default async function NotificationsPage({ searchParams: spP }: { searchP
       <section className="card">
         {notes.length === 0 ? <p className="muted">{q || show ? "No notices match." : "No notifications."}</p> : (
           <ShowMore noun="more notices" limit={8} items={notes.map((n) => (
-            <li key={n.id}><div className="row between" style={{ width: "100%" }}>
-              <div>{n.link ? <Link href={n.link}><strong>{n.title}</strong></Link> : <strong>{n.title}</strong>}{n.readAt ? "" : " ●"}<div className="small muted">{n.body} · {formatDateTime(n.createdAt)}</div></div>
+            <li key={n.id} className={`note ${n.readAt ? "read" : "unread"}`}><div className="row between" style={{ width: "100%" }}>
+              <div className="note-text">
+                {n.link ? <NoticeLink id={n.id} href={n.link} unread={!n.readAt}><strong>{n.title}</strong></NoticeLink> : <strong>{n.title}</strong>}
+                <span className="note-dot" role="img" aria-label={n.readAt ? "Read" : "Unread"} />
+                <div className="small note-body">{n.body} · {formatDateTime(n.createdAt)}</div>
+              </div>
               {n.readAt ? null : <form action={markReadAction}><input type="hidden" name="id" value={n.id} /><button className="btn" type="submit">Mark as read</button></form>}
             </div></li>))} />
         )}

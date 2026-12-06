@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "./Icons";
 import { Logo, LogoMark } from "./Logo";
 import type { NavSection } from "@/lib/nav";
@@ -84,15 +84,48 @@ function Groups({ groups, active, defaultOpen }: { groups: SideGroup[]; active: 
  * Everything still works before (or without) the page's script: the menu opens through #rail, and the bell and Back are
  * ordinary links.
  */
-export function Frame({ sections, user, notices, unreadNotices, unreadMessages, markAllRead, collapsed = false, theme = "system", children }: {
+export function Frame({ sections: sectionsIn, user, notices: noticesIn, unreadNotices: unreadIn, unreadMessages, markAllRead, markNoticeRead, collapsed = false, theme = "system", children }: {
   sections: NavSection[]; user: FrameUser | null; notices: FrameNotice[]; unreadNotices: number; unreadMessages: number; collapsed?: boolean; theme?: Theme;
-  markAllRead: (form: FormData) => Promise<void>; children: React.ReactNode;
+  markAllRead: (form: FormData) => Promise<void>; markNoticeRead: (id: string) => Promise<void>; children: React.ReactNode;
 }) {
   const path = usePathname() ?? "/";
   const search = useSearchParams()?.toString() ?? "";
   const [open, setOpen] = useState(false);
   const [bell, setBell] = useState(false);
   const bellRef = useRef<HTMLDivElement>(null);
+  // The bell's count and list are live: the layout's figures are only where they start. Opening a notice takes it off at
+  // once; the server is asked again after each page change, every half minute and on coming back to the tab, so new
+  // notices add to the count and ones read elsewhere come off it.
+  const [notices, setNotices] = useState(noticesIn);
+  const [unreadNotices, setUnread] = useState(unreadIn);
+  useEffect(() => { setNotices(noticesIn); setUnread(unreadIn); }, [noticesIn, unreadIn]);
+  const refreshNotices = useCallback(async () => {
+    if (!user || document.hidden) return;
+    try {
+      const r = await fetch("/api/notifications/summary", { cache: "no-store" });
+      if (!r.ok) return;
+      const j = (await r.json()) as { unread: number; recent: FrameNotice[] };
+      setUnread(j.unread); setNotices(j.recent);
+    } catch { /* offline for a moment: the next check catches up */ }
+  }, [user]);
+  useEffect(() => {
+    if (!user) return;
+    const id = window.setInterval(() => void refreshNotices(), 30_000);
+    const vis = () => { if (!document.hidden) void refreshNotices(); };
+    const ev = () => void refreshNotices();
+    document.addEventListener("visibilitychange", vis);
+    window.addEventListener("housy:notices", ev);
+    return () => { window.clearInterval(id); document.removeEventListener("visibilitychange", vis); window.removeEventListener("housy:notices", ev); };
+  }, [user, refreshNotices]);
+  const firstPath = useRef(true);
+  // A moment after each page change (so a notice just opened has been marked read first).
+  useEffect(() => { if (firstPath.current) { firstPath.current = false; return; } const t = setTimeout(() => void refreshNotices(), 700); return () => clearTimeout(t); }, [path, search, refreshNotices]);
+  const openNotice = (n: FrameNotice) => {
+    setBell(false);
+    if (n.unread) { setNotices((all) => all.map((x) => (x.id === n.id ? { ...x, unread: false } : x))); setUnread((c) => Math.max(0, c - 1)); void markNoticeRead(n.id).then(() => window.dispatchEvent(new Event("housy:notices"))); }
+  };
+  // The side menu's Notifications badge shows the same live count.
+  const sections = useMemo(() => sectionsIn.map((sec) => ({ ...sec, groups: sec.groups.map((g) => ({ ...g, items: g.items.map((i) => (i.href === "/me/notifications" ? { ...i, badge: unreadNotices } : i)) })) })), [sectionsIn, unreadNotices]);
   const guest = !user;
   // Visitors always get the website header. Signed-in people keep their side menu everywhere except the homepage and the
   // reels feed beside it (the two screens of the "For you / Property reels" switch, both full width).
@@ -273,15 +306,15 @@ export function Frame({ sections, user, notices, unreadNotices, unreadMessages, 
                 <div className="bell-panel" role="dialog" aria-label="Notifications">
                   <div className="bell-head">
                     <strong>Notifications</strong>
-                    {unreadNotices ? <form action={markAllRead}><button type="submit" className="link-btn">Mark all as read</button></form> : null}
+                    {unreadNotices ? <form action={markAllRead} onSubmit={() => { setNotices((all) => all.map((x) => ({ ...x, unread: false }))); setUnread(0); }}><button type="submit" className="link-btn">Mark all as read</button></form> : null}
                   </div>
                   {notices.length ? (
                     <ul className="bell-list">
                       {notices.map((n) => (
-                        <li key={n.id} className={n.unread ? "unread" : ""}>
-                          <Link href={n.link || "/me/notifications"} onClick={() => setBell(false)}>
-                            <span className="bell-dot" aria-hidden="true" />
+                        <li key={n.id} className={n.unread ? "unread" : "read"}>
+                          <Link href={n.link && n.link.startsWith("/") ? n.link : "/me/notifications"} onClick={() => openNotice(n)} aria-label={`${n.unread ? "Unread: " : ""}${n.title}`}>
                             <span className="bell-text"><strong>{n.title}</strong>{n.body ? <span>{n.body}</span> : null}<time>{ago(n.at)}</time></span>
+                            <span className="bell-dot" aria-hidden="true" />
                           </Link>
                         </li>
                       ))}

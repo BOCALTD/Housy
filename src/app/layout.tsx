@@ -38,7 +38,7 @@ import { portalCount } from "@/lib/services/portals";
 import { providerOrgCount } from "@/lib/services/verification-network";
 import { waitingFlatmateRequests } from "@/lib/services/flatmates";
 import { accountSection, adminSection, exploreSection, workspaceSection, type NavSection } from "@/lib/nav";
-import { markAllNoticesReadAction } from "./frame-actions";
+import { markAllNoticesReadAction, markNoticeReadAction } from "./frame-actions";
 import { avatarUrlFor } from "@/lib/services/profile";
 import { AssistantLauncher } from "@/components/AssistantLauncher";
 import { STARTERS } from "@/lib/assistant-knowledge";
@@ -151,7 +151,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Suspense fallback={null}><UrlToasts /></Suspense>
         {closed && maint.window ? <MaintenancePage window={maint.window} name={PLATFORM_NAME} /> : (<>
         {showBanner && maint.window ? <MaintenanceBanner window={maint.window} active={maint.phase === "active"} /> : null}
-        <Frame sections={sections} user={user} notices={notices} unreadNotices={unread} unreadMessages={unreadMsgs} markAllRead={markAllNoticesReadAction} collapsed={railMini} theme={theme}>
+        <Frame sections={sections} user={user} notices={notices} unreadNotices={unread} unreadMessages={unreadMsgs} markAllRead={markAllNoticesReadAction} markNoticeRead={markNoticeReadAction} collapsed={railMini} theme={theme}>
           {agreeAgain ? (
             <aside className="rate-banner legal-banner" aria-label="Updated terms">
               <div className="wrap">

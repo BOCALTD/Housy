@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import { MUSIC_GENRES, durationLabel } from "@/lib/music-rules";
 
 type Limits = { maxBytes: number; chunkBytes: number; prepares: boolean; maxSeconds: number };

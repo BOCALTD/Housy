@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import { toggleFollow } from "@/app/me/actions";
 import { undoAction } from "@/app/undo-actions";
 import { showUndo } from "./Toasts";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 
 /** Copies text, also on a plain-http address where browsers switch the clipboard API off (falls back to a hidden selection). */
 export async function copyText(text: string): Promise<boolean> {

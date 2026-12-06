@@ -114,7 +114,7 @@ async function main() {
   });
   await step("Sign in: wrong password shows a message", async () => {
     await p.getByRole("button", { name: /^sign in$/i }).first().click();
-    const msg = await p.locator('[data-sonner-toast], [role="alert"], .flash.error, .toast').first().waitFor({ state: "visible", timeout: 8000 }).then(() => true).catch(() => false);
+    const msg = await p.locator('[data-toast], [role="alert"], .flash.error, .toast').first().waitFor({ state: "visible", timeout: 8000 }).then(() => true).catch(() => false);
     await record(p, "login wrong password message", msg, msg ? "a message appeared" : "no message within 8 seconds");
   });
   await step("Sign up: the eye shows the password", async () => {

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 
 type Item = { id: string; name: string; thumb: string; state: "waiting" | "preparing" | "sending" | "done" | "failed"; error?: string };
 const LONG_SIDE = 2048;

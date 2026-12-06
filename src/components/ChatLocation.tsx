@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 
 // The map loads only when a location is shown or chosen.
 const StreetMap = dynamic(() => import("./StreetMap").then((m) => m.StreetMap), { ssr: false, loading: () => <div className="chat-map-wait">Loading the map…</div> });

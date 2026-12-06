@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import { shrinkImage } from "@/lib/image-client";
 
 /** The flatmate ID check: a photo of an ID and a selfie, each shrunk on the phone before sending. */

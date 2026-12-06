@@ -334,3 +334,45 @@ details.more-figures > summary { display: inline-flex; padding: 9px 16px; border
 .burst small { color: #FFF3C4; line-height: 1; }
 .burst { --star: polygon(50% 0, 61% 12%, 77% 6%, 80% 22%, 96% 25%, 90% 40%, 100% 50%, 90% 60%, 96% 75%, 80% 78%, 77% 94%, 61% 88%, 50% 100%, 39% 88%, 23% 94%, 20% 78%, 4% 75%, 10% 60%, 0 50%, 10% 40%, 4% 25%, 20% 22%, 23% 6%, 39% 12%); }
 .burst-ring { place-content: normal; grid-template: 100% / 100%; }
+
+/* ---------- Pop-up messages (components/toast.tsx), in Celia's style ----------
+   A dark card at the top centre: coloured bar and icon by kind, bold message, optional detail and button. One at a time.
+   It fades in from the left and fades out to the left; a thin line along the bottom shows how long it has left. */
+.hx-toasts { position: fixed; z-index: 1200; top: calc(env(safe-area-inset-top, 0px) + 14px); left: 50%; transform: translateX(-50%); width: min(560px, calc(100vw - 32px)); pointer-events: none; display: grid; }
+.hx-toast { --tone: #E3A93F; pointer-events: auto; position: relative; overflow: hidden; display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 10px;
+  padding: 12px 6px 12px 14px; border-radius: 14px; background: #14171C; color: #fff; border-left: 5px solid var(--tone);
+  box-shadow: 0 22px 46px -18px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .06); font-size: 15px; }
+.hx-toast.success { --tone: #34D399; } .hx-toast.error { --tone: #F87171; } .hx-toast.warning { --tone: #F2C14E; } .hx-toast.info { --tone: #60A5FA; }
+.hx-toast-icon { color: var(--tone); flex: none; }
+.hx-toast-text { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.hx-toast-text strong { font-weight: 700; line-height: 1.35; }
+.hx-toast-text span { font-size: 13.5px; color: rgba(255, 255, 255, .72); line-height: 1.4; }
+.hx-toast-action { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--tone); color: #14171C; font: 700 14px inherit; cursor: pointer; white-space: nowrap; }
+.hx-toast-action:hover { filter: brightness(1.08); }
+.hx-toast-close { width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 10px; background: transparent; color: rgba(255, 255, 255, .7); cursor: pointer; }
+.hx-toast-close:hover, .hx-toast-close:focus-visible { color: #fff; background: rgba(255, 255, 255, .08); }
+.hx-toast-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--tone); opacity: .55; transform-origin: left; animation: hx-toast-time linear forwards; }
+.hx-toast:hover .hx-toast-bar, .hx-toast:focus-within .hx-toast-bar { animation-play-state: paused; }
+@keyframes hx-toast-time { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.hx-toast.is-entering { animation: hx-toast-in .38s cubic-bezier(.2, .8, .2, 1) both; }
+.hx-toast.is-leaving { animation: hx-toast-out .26s ease-in both; }
+@keyframes hx-toast-in { from { opacity: 0; transform: translateX(-32px); } to { opacity: 1; transform: none; } }
+@keyframes hx-toast-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(-32px); } }
+@media (prefers-reduced-motion: reduce) {
+  @keyframes hx-toast-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes hx-toast-out { from { opacity: 1; } to { opacity: 0; } }
+}
+@media (max-width: 480px) {
+  .hx-toast { grid-template-columns: auto 1fr auto; font-size: 14.5px; }
+  .hx-toast-action { grid-column: 2 / 3; justify-self: start; min-height: 40px; }
+  .hx-toast-close { grid-row: 1; grid-column: 3; }
+}
+
+/* "Undo" for a recent action, opened by right-click or a long press on what was acted on. */
+.hx-undo-menu { position: fixed; z-index: 1250; display: grid; gap: 6px; padding: 10px; border-radius: 14px; background: #14171C; color: #fff; border-left: 5px solid #E3A93F;
+  box-shadow: 0 22px 46px -18px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .06); animation: hx-toast-in .22s cubic-bezier(.2, .8, .2, 1) both; }
+.hx-undo-what { margin: 2px 4px 4px; font-size: 13px; color: rgba(255, 255, 255, .72); overflow-wrap: anywhere; }
+.hx-undo-go, .hx-undo-no { min-height: 44px; border-radius: 10px; border: 0; font: 700 15px inherit; cursor: pointer; text-align: left; padding: 0 14px; }
+.hx-undo-go { background: #E3A93F; color: #14171C; }
+.hx-undo-no { background: transparent; color: rgba(255, 255, 255, .8); font-weight: 600; }
+.hx-undo-no:hover { background: rgba(255, 255, 255, .08); }

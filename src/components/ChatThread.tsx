@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import { dayLabel, stillEditable, timeLabel, type ChatMsg, type ChatReaction } from "@/lib/chat-shape";
 import { MAX_FILE_BYTES, MAX_VOICE_MS, REACTIONS, fileLabel, formatBytes, formatDuration, isAudio, isImage, tallyReactions } from "@/lib/chat-files";
 import { confirmAction } from "./Confirm";

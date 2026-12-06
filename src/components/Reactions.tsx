@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import { reactAction, shareStateAction } from "@/app/reaction-actions";
 import type { Summary, Value } from "@/lib/services/reactions";
 import { showUndo } from "./Toasts";

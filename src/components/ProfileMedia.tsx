@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 
 const SIZE = { avatar: { w: 512, h: 512 }, cover: { w: 1800, h: 600 } } as const;
 

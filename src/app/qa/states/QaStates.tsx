@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import { confirmAction } from "@/components/Confirm";
 import { SessionSwitch } from "@/components/SessionSwitch";
 import ShareButton from "@/components/ShareButton";

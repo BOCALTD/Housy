@@ -127,12 +127,12 @@ async function run() {
       // Pop-up messages (toasts): success, error, warning, info.
       for (const kind of ["success", "error", "warning", "info"]) {
         await page.locator(`[data-qa="toast-${kind}"]`).click();
-        await page.waitForSelector("[data-sonner-toast]", { timeout: 5000 }).catch(() => {});
+        await page.waitForSelector("[data-toast]", { timeout: 5000 }).catch(() => {});
         await page.waitForTimeout(500);
-        await judge(page, P, `pop-up message: ${kind}`, "[data-sonner-toast]", { fixed: true, notOverMenu: true }, S && kind === "success");
-        const close = page.locator("[data-sonner-toast] [data-close-button]").first();
+        await judge(page, P, `pop-up message: ${kind}`, "[data-toast]", { fixed: true, notOverMenu: true }, S && kind === "success");
+        const close = page.locator("[data-toast] [data-close-button]").first();
         if (await close.count()) await close.click().catch(() => {}); else await page.keyboard.press("Escape");
-        await gone(page, P, `pop-up message: ${kind}`, "[data-sonner-toast]");
+        await gone(page, P, `pop-up message: ${kind}`, "[data-toast]");
       }
 
       // Confirmation windows.

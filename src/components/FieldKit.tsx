@@ -2,7 +2,7 @@
 
 import { confirmAction } from "./Confirm";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import { kvClear, kvDel, kvGet, kvList, kvPut, shrinkPhoto } from "@/lib/field-store";
 import { RECORD_FIELDS, RESULT_WORDS, progress, resolveConflicts, type Conflict, type FieldRecord } from "@/lib/field-merge";
 

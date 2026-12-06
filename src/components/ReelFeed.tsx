@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import ShareButton from "@/components/ShareButton";
 import { shareText } from "@/lib/share-rules";
 import { PLATFORM_NAME } from "@/lib/labels";

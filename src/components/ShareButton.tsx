@@ -1,6 +1,6 @@
 "use client";
 
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import { copyText } from "./CopyButton";
 
 import { useEffect, useId, useRef, useState } from "react";

@@ -606,11 +606,6 @@ p.fm-bad { color: #c2410c; font-weight: 600; }
 .promo-status.on { border-left-color: #E3A93F; background: linear-gradient(90deg, var(--surface), var(--surface) 60%); background: linear-gradient(90deg, color-mix(in srgb, #E3A93F 10%, var(--surface)), var(--surface) 60%); }
 .promo-status-text { display: grid; gap: 4px; min-width: 0; flex: 1 1 260px; }
 .promo-status-text .eyebrow { margin: 0; }
-/* Toasts (sonner): the platform's type and a gold edge on success. */
-[data-sonner-toaster] { --font: var(--font-body); }
-[data-sonner-toast].app-toast { font-family: var(--font-body); font-size: 15px; border-radius: 14px; box-shadow: 0 18px 40px -18px rgba(0, 0, 0, .45); }
-[data-sonner-toast].app-toast[data-type="success"] { border-left: 4px solid #E3A93F; }
-[data-sonner-toast].app-toast [data-close-button] { width: 28px; height: 28px; }
 /* Password boxes with a show or hide button, a strength meter and a match check. */
 .pw { position: relative; display: block; }
 .pw input { width: 100%; padding-right: 52px; }

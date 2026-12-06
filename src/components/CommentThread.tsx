@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import { typingLine, type CommentTyper, type ThreadComment } from "@/lib/comment-rules";
 import { confirmAction } from "./Confirm";
 

@@ -124,6 +124,20 @@ async function inspect(page: Page, touch: boolean) {
     }
     out.smallText = small;
     out.smallItems = smallItems;
+    // Squeezed text: a few words forced into a sliver, one or two letters per line (a layout column too narrow for them).
+    const squeezed: string[] = [];
+    const seen = new Set<Element>();
+    const w2 = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = w2.nextNode(); n && squeezed.length < 6; n = w2.nextNode()) {
+      const el = n.parentElement;
+      const text = (n.textContent ?? "").trim();
+      if (!el || seen.has(el) || text.length < 8 || !visible(el)) continue;
+      seen.add(el);
+      const r = el.getBoundingClientRect();
+      const line = parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.4;
+      if (r.width > 0 && r.width < 48 && r.height > line * 4) squeezed.push(`${label(el)} ${Math.round(r.width)}x${Math.round(r.height)}`);
+    }
+    out.squeezed = squeezed;
     out.lowest = lowest;
     out.noAlt = Array.from(document.querySelectorAll("img:not([alt])")).filter(visible).length;
     // Accessibility: language, one main heading, a main landmark, names for every control, no repeated ids, and a way past the menu.
@@ -138,7 +152,7 @@ async function inspect(page: Page, touch: boolean) {
     out.positiveTabindex = Array.from(document.querySelectorAll("[tabindex]")).filter((el) => Number(el.getAttribute("tabindex")) > 0).length;
     const skip = document.querySelector("a.skip-link");
     out.skipLink = !!skip && skip.getAttribute("href") === "#main" && !!document.getElementById("main");
-    return out as { lang: string; h1: number; hasMain: boolean; unnamed: string[]; dupIds: string[]; positiveTabindex: number; skipLink: boolean; overflow: number; wide: string[]; viewport: string; smallFields: string[]; unlabelled: string[]; tiny: string[]; smallText: number; smallItems: string[]; lowest: number; noAlt: number };
+    return out as { lang: string; h1: number; hasMain: boolean; unnamed: string[]; dupIds: string[]; positiveTabindex: number; skipLink: boolean; overflow: number; wide: string[]; viewport: string; smallFields: string[]; unlabelled: string[]; tiny: string[]; smallText: number; smallItems: string[]; lowest: number; noAlt: number; squeezed: string[] };
   }, touch);
 }
 
@@ -205,6 +219,7 @@ async function main() {
           if (r.overflow > 1) add("sideways-scroll", `page is ${r.overflow}px wider than the screen`, r.wide);
           if (touch && r.smallFields.length) add("small-input-text", `${r.smallFields.length} field(s) under 16px`, r.smallFields);
           if (touch && r.tiny.length) add("small-touch-target", `${r.tiny.length} control(s) under 44px`, r.tiny);
+          if (r.squeezed.length) add("squeezed-text", `${r.squeezed.length} piece(s) of text squeezed to a letter or two per line`, r.squeezed);
           if (r.smallText) add("small-text", `${r.smallText} text run(s) under 12px (smallest ${r.lowest}px)`, r.smallItems);
           if (r.unlabelled.length) add("unlabelled-field", `${r.unlabelled.length} field(s)`, r.unlabelled);
           if (r.noAlt) add("image-no-alt", `${r.noAlt} image(s) without alt text`);

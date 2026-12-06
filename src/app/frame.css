@@ -374,6 +374,7 @@
 .note-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-left: 8px; vertical-align: middle; background: #9AA0A6; opacity: .55; }
 .note.unread .note-dot { background: #22C55E; opacity: 1; box-shadow: 0 0 0 3px rgba(34, 197, 94, .2); }
 .timeline li.note { grid-template-columns: minmax(0, 1fr); }
+.timeline li.note > * { grid-column: 1; }
 .timeline li.note::before { display: none; }
 .note a { text-decoration: none; }
 .note a:hover strong { text-decoration: underline; }

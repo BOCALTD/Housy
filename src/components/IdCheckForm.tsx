@@ -1,4 +1,5 @@
 "use client";
+import Pict from "@/components/Pict";
 
 import { useState, useTransition } from "react";
 import { toast } from "@/components/toast";
@@ -28,13 +29,13 @@ export function IdCheckForm({ types, action }: { types: Record<string, string>; 
       <label className="field">Kind of ID<select name="idType" required defaultValue="NIN">{Object.entries(types).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
       <div className="idcheck-grid">
         <label className="idcheck-slot">
-          {preview.doc ? <img src={preview.doc} alt="Your ID photo" /> : <span aria-hidden="true">🪪</span>}
+          {preview.doc ? <img src={preview.doc} alt="Your ID photo" /> : <Pict name="idcard" size={30} />}
           <strong>{doc ? "Change ID photo" : "Photo of your ID"}</strong>
           <small>The whole card, all four corners, readable.</small>
           <input type="file" accept="image/*" capture="environment" onChange={(e) => void pick("doc", e.target.files?.[0])} />
         </label>
         <label className="idcheck-slot">
-          {preview.selfie ? <img src={preview.selfie} alt="Your selfie" /> : <span aria-hidden="true">🤳</span>}
+          {preview.selfie ? <img src={preview.selfie} alt="Your selfie" /> : <Pict name="camera" size={30} />}
           <strong>{selfie ? "Change selfie" : "A selfie"}</strong>
           <small>Your face, well lit, no hat or sunglasses.</small>
           <input type="file" accept="image/*" capture="user" onChange={(e) => void pick("selfie", e.target.files?.[0])} />

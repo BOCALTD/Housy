@@ -61,7 +61,7 @@ export default async function LabelsPage({ searchParams: searchP }: { searchPara
       </section>
 
       {d.items.length === 0 ? <p className="muted no-print">No items in use to label. Disposed items are left out.</p> : (
-        <div className={`label-sheet print-area ${size}`} aria-label="Labels">
+        <div className={`label-sheet print-area ${size}`} role="group" aria-label="Labels">
           {d.items.map((i) => {
             const bar = size === "standard" ? barcodeSvg(i.code) : null;
             return (

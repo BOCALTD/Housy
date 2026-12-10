@@ -21,7 +21,7 @@ export function BlogShare({ path, title, excerpt }: { path: string; title: strin
   useEffect(() => { setUrl(`${window.location.origin}${path}`); setNative(typeof navigator.share === "function"); }, [path]);
   const text = `${title}\n${excerpt}`;
   return (
-    <div className="blog-share" aria-label="Share this article">
+    <div className="blog-share" role="group" aria-label="Share this article">
       <span className="small muted">Share</span>
       {native ? <button type="button" className="bs-btn" onClick={() => { navigator.share({ title, text: excerpt, url }).catch(() => undefined); }} aria-label="Share with an app"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6" /></svg></button> : null}
       {NETS.map((n) => (

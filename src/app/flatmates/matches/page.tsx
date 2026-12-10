@@ -1,3 +1,4 @@
+import Pict from "@/components/Pict";
 import Link from "next/link";
 import { CountryBadge } from "@/components/CountryBadge";
 import { countriesOfUsers } from "@/lib/services/business-region";
@@ -87,7 +88,7 @@ export default async function MatchesPage({ searchParams }: { searchParams?: Pro
       </form>
 
       {r.rows.length === 0 ? (
-        <section className="card art-empty"><div className="art-empty-ico" aria-hidden="true">🏠</div><h2>No matches with these filters</h2><p className="muted">New people join every day. Try fewer filters, widen your budget, or add more kinds of space you would take.</p></section>
+        <section className="card art-empty"><div className="art-empty-ico" aria-hidden="true"><Pict name="home" size={34} /></div><h2>No matches with these filters</h2><p className="muted">New people join every day. Try fewer filters, widen your budget, or add more kinds of space you would take.</p></section>
       ) : (
         <ul className="fm-grid">
           {r.rows.map((m, i) => (

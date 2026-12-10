@@ -1,10 +1,10 @@
 "use server";
 
+import { hashNewPassword } from "@/lib/services/new-password";
 import { visitorIp } from "@/lib/request-ip";
 import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { hashPassword } from "@/lib/auth-hash";
 import { createSession } from "@/lib/auth";
 import { act, str, withNotice } from "@/lib/forms";
 import { rateLimit } from "@/lib/ratelimit";
@@ -37,7 +37,7 @@ export async function setupAction(form: FormData) {
     if (await prisma.user.findUnique({ where: { email: data.email } })) throw new Error("An account with that email already exists.");
 
     const admin = await prisma.user.create({
-      data: { email: data.email, name: data.name, passwordHash: await hashPassword(data.password), isPlatformAdmin: true },
+      data: { email: data.email, name: data.name, passwordHash: await hashNewPassword(data.password, data), isPlatformAdmin: true },
     });
     const demo = str(form, "demo") === "on";
     await ensureBocaProvider(demo);

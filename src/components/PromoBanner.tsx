@@ -1,4 +1,5 @@
 "use client";
+import Pict from "@/components/Pict";
 
 import { useCallback, useEffect, useState } from "react";
 import type { PublicBanner } from "@/lib/services/banners";
@@ -47,7 +48,7 @@ export function PromoBanner({ banners, slim = false, reactions, signedIn = false
           {reactions?.[b.id] ? <Reactions key={b.id} kind="BANNER" id={b.id} initial={reactions[b.id]} signedIn={signedIn} compact share={{ kind: "property", path: b.linkUrl.startsWith("/") ? b.linkUrl : "/", title: b.title, text: b.title }} /> : <span />}
           {banners.length > 1 ? (
             <div className="slides-nav" role="group" aria-label="Choose a banner">
-              {!calm ? <button type="button" onClick={() => setPaused((p) => !p)} aria-pressed={paused} aria-label={paused ? "Play the banners" : "Pause the banners"}>{paused ? "▶" : "❚❚"}</button> : null}
+              {!calm ? <button type="button" onClick={() => setPaused((p) => !p)} aria-pressed={paused} aria-label={paused ? "Play the banners" : "Pause the banners"}><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{paused ? <path d="M8 5v14l11-7z" /> : <path d="M7 5h4v14H7zM13 5h4v14h-4z" />}</svg></button> : null}
               {banners.map((x, k) => <button key={x.id} type="button" aria-label={`Banner ${k + 1} of ${banners.length}`} aria-current={k === i} onClick={() => go(k)}><span className="dot" /></button>)}
             </div>
           ) : null}

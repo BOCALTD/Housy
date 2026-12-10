@@ -1,3 +1,4 @@
+import Pict from "@/components/Pict";
 import Link from "next/link";
 import { requireMember } from "@/lib/auth";
 import { listingsToConfirm } from "@/lib/services/listings";
@@ -23,7 +24,7 @@ export default async function ListingsCheckPage({ searchParams }: { searchParams
       </div>
       <Flash searchParams={{ error: sp(s, "error"), notice: sp(s, "notice") }} />
       {rows.length === 0 ? (
-        <section className="card art-empty"><div className="art-empty-ico" aria-hidden="true">✅</div><h2>All confirmed</h2><p className="muted">Nothing needs checking. We will remind you a week before any listing is due.</p><Link className="btn" href="/app/assets">Your properties</Link></section>
+        <section className="card art-empty"><div className="art-empty-ico" aria-hidden="true"><Pict name="check" size={34} /></div><h2>All confirmed</h2><p className="muted">Nothing needs checking. We will remind you a week before any listing is due.</p><Link className="btn" href="/app/assets">Your properties</Link></section>
       ) : (
         <form action={confirmListingsAction} className="card stack">
           <p>{hidden ? <><strong>{hidden}</strong> {hidden === 1 ? "listing has" : "listings have"} stopped showing. </> : null}Tick the ones that are still available. Anything taken: open it and mark it unavailable.</p>

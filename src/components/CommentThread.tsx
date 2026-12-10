@@ -215,7 +215,7 @@ export function CommentThread({ initial, total: total0, signedIn, onSignIn, acti
               <Heart on={c.liked} /><span>{c.likes || ""}</span>
             </button>
             <button type="button" className="ct-btn" onClick={() => startReply(c)} aria-label={`Reply to ${c.authorName}`}>Reply</button>
-            {isReply && answers ? <span className="ct-count" aria-label={`${answers} ${answers === 1 ? "reply" : "replies"} to this`}>{answers} {answers === 1 ? "reply" : "replies"}</span> : null}
+            {isReply && answers ? <span className="ct-count">{answers} {answers === 1 ? "reply" : "replies"}</span> : null}
             {c.mine && actions.edit ? <button type="button" className="ct-btn" onClick={() => startEdit(c)} aria-label={`Edit your ${isReply ? "reply" : "comment"}`}>Edit</button> : null}
             {c.mine && actions.remove ? <button type="button" className="ct-btn" onClick={() => void remove(c)}>Delete</button> : null}
             {!c.mine && signedIn && actions.report ? <button type="button" className="ct-btn" onClick={() => setReporting(reporting === c.id ? null : c.id)} aria-expanded={reporting === c.id}>Report</button> : null}

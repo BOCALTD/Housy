@@ -1,4 +1,5 @@
 "use client";
+import Pict from "@/components/Pict";
 
 import { useState } from "react";
 import { toast } from "@/components/toast";
@@ -23,7 +24,7 @@ export function QaStates() {
         <label className="field">Email<input type="email" defaultValue="not-an-email" aria-invalid="true" /><small className="field-error" data-qa="field-error">Enter an email address like name@example.com.</small></label>
       </section>
       <section className="card art-empty" data-qa="empty">
-        <div className="art-empty-ico" aria-hidden="true">🏠</div><h2>No properties in this file yet</h2>
+        <div className="art-empty-ico" aria-hidden="true"><Pict name="home" size={34} /></div><h2>No properties in this file yet</h2>
         <p className="muted">Add a property above. Properties from this client&apos;s deals are added on their own.</p>
       </section>
       <section className="card stack" data-qa="open">

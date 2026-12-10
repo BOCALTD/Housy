@@ -1,3 +1,4 @@
+import Pict from "@/components/Pict";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { listPosts } from "@/lib/services/blog";
@@ -54,7 +55,7 @@ export default async function BlogPage({ searchParams }: { searchParams?: Promis
 
       {r.featured ? <BlogCard p={r.featured} big /> : null}
       {r.rows.length === 0 && !r.featured ? (
-        <section className="card art-empty"><div className="art-empty-ico" aria-hidden="true">📰</div><h2>{q || tag || category ? "No articles match" : "Articles are on the way"}</h2><p className="muted">{q || tag || category ? "Try another word or category." : "The Housy team is writing guides on renting, buying and staying safe. Meanwhile, see how Housy works."}</p><Link className="btn primary" href={q || tag || category ? "/blog" : "/how-it-works"}>{q || tag || category ? "All articles" : "How it works"}</Link></section>
+        <section className="card art-empty"><div className="art-empty-ico" aria-hidden="true"><Pict name="news" size={34} /></div><h2>{q || tag || category ? "No articles match" : "Articles are on the way"}</h2><p className="muted">{q || tag || category ? "Try another word or category." : "The Housy team is writing guides on renting, buying and staying safe. Meanwhile, see how Housy works."}</p><Link className="btn primary" href={q || tag || category ? "/blog" : "/how-it-works"}>{q || tag || category ? "All articles" : "How it works"}</Link></section>
       ) : (
         <ul className="blog-grid">{r.rows.map((p, i) => <li key={p.id}><BlogCard p={p} i={i} /></li>)}</ul>
       )}

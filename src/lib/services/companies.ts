@@ -1,3 +1,4 @@
+import { hashNewPassword } from "./new-password";
 import { assertNotBlocked } from "./account-moderation";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -5,7 +6,6 @@ import { currencyOf, isCountry } from "../regions";
 import { enqueueEmail } from "./notifications";
 import { prisma, withTenant, withInviteToken, withUser } from "../db";
 import { logActivity } from "../audit";
-import { hashPassword } from "../auth-hash";
 import { hashToken, newToken } from "../tokens";
 import { ALL_ROLES, type Role } from "../permissions";
 import { assertCan, type Ctx } from "./context";
@@ -57,7 +57,7 @@ export async function registerCompany(input: z.input<typeof registerSchema>) {
 
   await assertNotBlocked(data.email, data.contactPhone ?? "");
   const user = await prisma.user.create({
-    data: { email: data.email, name: data.name, passwordHash: await hashPassword(data.password), phone: data.contactPhone, country: data.country },
+    data: { email: data.email, name: data.name, passwordHash: await hashNewPassword(data.password, data), phone: data.contactPhone, country: data.country },
   });
   const companyId = randomUUID();
   await withTenant(companyId, user.id, async (tx) => {
@@ -89,7 +89,7 @@ export async function registerAgent(input: z.input<typeof agentSchema>) {
   const data = agentSchema.parse(input);
   if (await prisma.user.findUnique({ where: { email: data.email } })) throw new Error("An account with that email already exists. Sign in instead, or choose “Forgot password” on the sign-in page to set a new one.");
   await assertNotBlocked(data.email, data.phone ?? "");
-  const user = await prisma.user.create({ data: { email: data.email, name: data.name, phone: data.phone, country: data.country, passwordHash: await hashPassword(data.password) } });
+  const user = await prisma.user.create({ data: { email: data.email, name: data.name, phone: data.phone, country: data.country, passwordHash: await hashNewPassword(data.password, data) } });
   const companyId = randomUUID();
   const business = data.tradingName || data.name;
   await withTenant(companyId, user.id, async (tx) => {
@@ -172,7 +172,7 @@ export async function acceptInvitation(
     const data = acceptNewSchema.parse({ name: opts.name, password: opts.password });
     await assertNotBlocked(inv.email, "");
     const user = await prisma.user.create({
-      data: { email: inv.email, name: data.name, passwordHash: await hashPassword(data.password) },
+      data: { email: inv.email, name: data.name, passwordHash: await hashNewPassword(data.password, { email: inv.email, name: data.name }) },
     });
     userId = user.id;
   }

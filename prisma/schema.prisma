@@ -7313,3 +7313,32 @@ model CollabCommentEdit {
   @@index([commentId, createdAt])
   @@map("collab_comment_edits")
 }
+
+enum ErrorSource {
+  BROWSER
+  SERVER
+}
+
+/// A crash someone hit (in the browser) or the server raised, grouped by what went wrong and where. Platform admins only.
+model ErrorReport {
+  id           String      @id @default(uuid())
+  fingerprint  String      @unique
+  source       ErrorSource
+  message      String
+  stack        String      @default("")
+  path         String      @default("")
+  device       String      @default("")
+  browser      String      @default("")
+  digest       String      @default("")
+  count        Int         @default(1)
+  /// Signed-in people who hit it (counted once each while it stays the last one seen; a rough reach).
+  people       Int         @default(0)
+  lastUserId   String?     @map("last_user_id")
+  firstSeenAt  DateTime    @default(now()) @map("first_seen_at")
+  lastSeenAt   DateTime    @default(now()) @map("last_seen_at")
+  resolvedAt   DateTime?   @map("resolved_at")
+  resolvedById String?     @map("resolved_by_id")
+
+  @@index([resolvedAt, lastSeenAt])
+  @@map("error_reports")
+}

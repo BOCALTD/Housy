@@ -109,7 +109,7 @@ export function VerifyModal({ provider, listingRef, autoOpen }: { provider: Prov
                 <p className="eyebrow">Property verification</p>
                 <h2 id="verify-title">Before You Buy, Verify the Property.</h2>
                 <p className="muted">Property verification and risk assessment can help you identify documentation issues, possible encumbrances, inconsistencies and other risks before you commit funds.</p>
-                <div className="provider" aria-label="Provider vetted through Housy's verification network">
+                <div className="provider" role="group" aria-label="Provider vetted through Housy's verification network">
                   <div className="row" style={{ flexWrap: "nowrap" }}>
                     <div className="provider-logo" aria-hidden="true">{provider.shortName}</div>
                     <div>

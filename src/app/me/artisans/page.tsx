@@ -1,3 +1,4 @@
+import Pict from "@/components/Pict";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { myArtisanCorner } from "@/lib/services/artisans";
@@ -10,7 +11,7 @@ export const metadata = { title: "Artisans for my home" };
 export const dynamic = "force-dynamic";
 
 const TRADE_ORDER = [...MOVING_IN, ...(Object.keys(TRADES) as (keyof typeof TRADES)[]).filter((t) => !MOVING_IN.includes(t))];
-const Stars = ({ n }: { n: number }) => <span className="art-stars" aria-label={`${n} out of 5 stars`}>{"★".repeat(Math.round(n))}<span aria-hidden="true">{"★".repeat(5 - Math.round(n))}</span></span>;
+const Stars = ({ n }: { n: number }) => <span className="art-stars" role="img" aria-label={`${n} out of 5 stars`}>{"★".repeat(Math.round(n))}<span aria-hidden="true">{"★".repeat(5 - Math.round(n))}</span></span>;
 
 export default async function MyArtisansPage({ searchParams }: { searchParams?: Promise<SP> }) {
   const s = await searchParams;
@@ -25,7 +26,7 @@ export default async function MyArtisansPage({ searchParams }: { searchParams?: 
       </div>
       {offers.length === 0 ? (
         <section className="card art-empty">
-          <div aria-hidden="true" className="art-empty-ico">🛠️</div>
+          <div aria-hidden="true" className="art-empty-ico"><Pict name="tools" size={34} /></div>
           <h2>Nothing yet</h2>
           <p className="muted">When a deal you are part of closes, the company&apos;s electricians, plumbers, painters and more show here.</p>
           <Link className="btn" href="/artisans">How artisans work</Link>

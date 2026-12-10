@@ -250,7 +250,7 @@ export function Frame({ sections: sectionsIn, user, notices: noticesIn, unreadNo
         <div className="rail-foot">
           {user ? (
             <Link href="/me/settings" className="rail-me">
-              <span className="avatar" aria-hidden="true">{user.avatarUrl ? <img src={user.avatarUrl} alt="" /> : initials(user.name)}</span>
+              <span className="avatar" aria-hidden="true" data-initials={user.avatarUrl ? undefined : initials(user.name)}>{user.avatarUrl ? <img src={user.avatarUrl} alt="" /> : null}</span>
               <span className="rail-me-text"><strong>{user.name}</strong><span>{user.roleLabel}</span></span>
               <Icon.gear />
             </Link>
@@ -328,7 +328,7 @@ export function Frame({ sections: sectionsIn, user, notices: noticesIn, unreadNo
           {user && site ? <Link href={home} className="btn small bar-signin bar-account">My account</Link> : null}
           {user ? (
             <Link href="/me/settings" className="bar-avatar" aria-label="Your profile and settings">
-              <span className="avatar" aria-hidden="true">{user.avatarUrl ? <img src={user.avatarUrl} alt="" /> : initials(user.name)}</span>
+              <span className="avatar" aria-hidden="true" data-initials={user.avatarUrl ? undefined : initials(user.name)}>{user.avatarUrl ? <img src={user.avatarUrl} alt="" /> : null}</span>
             </Link>
           ) : (
             <>

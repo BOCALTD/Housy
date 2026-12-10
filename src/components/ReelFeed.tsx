@@ -258,7 +258,7 @@ export function ReelFeed({ initial, pages, tab, signedIn, canPost, filter = null
   }
 
   return (
-    <div className="rf" ref={box} aria-roledescription="reels feed" aria-label="Property reels">
+    <div className="rf" ref={box} role="region" aria-roledescription="reels feed" aria-label="Property reels">
       {rows.map((r, i) => {
         const near = loaded.current.has(i);
         return (
@@ -279,7 +279,7 @@ export function ReelFeed({ initial, pages, tab, signedIn, canPost, filter = null
 
             <div className="rf-rail">
               <div className="rf-avatar-wrap">
-                <Link className="rf-avatar" href={`/agents/${r.authorId}`} aria-label={`${r.authorName}'s profile`}>{r.authorAvatar ? <img src={r.authorAvatar} alt="" /> : initials(r.authorName)}</Link>
+                <Link className="rf-avatar" href={`/agents/${r.authorId}`} aria-label={`${r.authorName}'s profile`} data-initials={r.authorAvatar ? undefined : initials(r.authorName)}>{r.authorAvatar ? <img src={r.authorAvatar} alt="" /> : null}</Link>
                 {!r.mine && !r.following ? <button type="button" className="rf-follow" onClick={() => followIt(r)} aria-label={`Follow ${r.authorName}`}><span aria-hidden="true">+</span></button> : null}
               </div>
               <button type="button" className={`rf-act${r.liked ? " on" : ""}`} onClick={() => like(r)} aria-pressed={r.liked} aria-label={`${r.liked ? "Unlike" : "Like"}, ${r.likes} likes`}>

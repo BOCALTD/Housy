@@ -1,3 +1,4 @@
+import Pict from "@/components/Pict";
 import { trustMany } from "@/lib/services/kyc";
 import { TrustBadge } from "@/components/TrustBadge";
 import Link from "next/link";
@@ -53,9 +54,9 @@ export default async function DirectoryPage({ searchParams: searchP }: { searchP
         <form method="get" className="blog-search" role="search"><input type="hidden" name="kind" value={kind} /><input name="q" type="search" defaultValue={q} placeholder={`Search ${tab.label.toLowerCase()} by name`} aria-label="Search by name" /><button className="btn primary" type="submit">Search</button></form>
       </section>
       <Flash searchParams={{ error: sp(searchParams, "error"), notice: sp(searchParams, "notice") }} />
-      <nav className="blog-cats" aria-label="Directory">{TABS.map((t) => <Link key={t.kind} href={`/directory?kind=${t.kind}`} className={t.kind === kind ? "on" : ""} aria-current={t.kind === kind ? "page" : undefined}>{t.kind === "agents" ? "👤" : t.kind === "companies" ? "🏢" : "🏗️"} {t.label}</Link>)}</nav>
+      <nav className="blog-cats" aria-label="Directory">{TABS.map((t) => <Link key={t.kind} href={`/directory?kind=${t.kind}`} className={t.kind === kind ? "on" : ""} aria-current={t.kind === kind ? "page" : undefined}><Pict name={t.kind === "agents" ? "person" : t.kind === "companies" ? "building" : "tools"} size={16} /> {t.label}</Link>)}</nav>
       {rows.length === 0 ? (
-        <section className="card art-empty"><div className="art-empty-ico" aria-hidden="true">{kind === "agents" ? "👤" : "🏢"}</div><h2>{q ? "Nobody matches that name" : "Nobody is listed here yet"}</h2><p className="muted">{q ? "Check the spelling or try part of the name." : "Listed agents and companies will appear here."}</p>{q ? <Link className="btn primary" href={`/directory?kind=${kind}`}>Clear search</Link> : <Link className="btn primary" href={`/join?as=${kind === "agents" ? "agent" : "company"}`}>{kind === "agents" ? "Join as an agent" : "Register a company"}</Link>}</section>
+        <section className="card art-empty"><div className="art-empty-ico" aria-hidden="true"><Pict name={kind === "agents" ? "person" : "building"} size={34} /></div><h2>{q ? "Nobody matches that name" : "Nobody is listed here yet"}</h2><p className="muted">{q ? "Check the spelling or try part of the name." : "Listed agents and companies will appear here."}</p>{q ? <Link className="btn primary" href={`/directory?kind=${kind}`}>Clear search</Link> : <Link className="btn primary" href={`/join?as=${kind === "agents" ? "agent" : "company"}`}>{kind === "agents" ? "Join as an agent" : "Register a company"}</Link>}</section>
       ) : (
         <ul className="dir-grid">{rows.map((r, i) => {
           const rep = reps.get(r.targetId);
@@ -64,7 +65,7 @@ export default async function DirectoryPage({ searchParams: searchP }: { searchP
           return (
             <li key={`${r.kind}-${r.targetId}`} className="dir-card" style={{ ["--i" as string]: i, ["--h" as string]: `${(r.name.charCodeAt(0) * 37) % 360}` }}>
               <div className="dir-band" aria-hidden="true" />
-              <Link href={href} className={`dir-face${r.kind !== "AGENT" && pic ? " logo" : ""}`} aria-label={`Open ${r.name}`}>{pic ? <img src={pic} alt="" /> : <span>{r.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}</span>}</Link>
+              <Link href={href} className={`dir-face${r.kind !== "AGENT" && pic ? " logo" : ""}`} aria-label={`Open ${r.name}`}>{pic ? <img src={pic} alt="" /> : <span aria-hidden="true" data-initials={r.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase()} />}</Link>
               <div className="dir-body">
                 <strong className="dir-name"><Link href={href}>{r.name}</Link></strong>
                 <span className="small muted">{r.sub}</span>

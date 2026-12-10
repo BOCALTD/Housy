@@ -1,3 +1,4 @@
+import Pict from "@/components/Pict";
 import type { Metadata } from "next";
 import { checkOnlinePayment, paymentForPayer } from "@/lib/services/client-payments";
 import { rateLimit } from "@/lib/ratelimit";
@@ -23,7 +24,7 @@ export default async function PayPage({ params, searchParams: s }: { params: Pro
   if (!p || p.status === "CANCELLED") {
     return (
       <section className="card art-empty" style={{ maxWidth: 560, margin: "40px auto" }}>
-        <div className="art-empty-ico" aria-hidden="true">🔒</div>
+        <div className="art-empty-ico" aria-hidden="true"><Pict name="lock" size={34} /></div>
         <h1>This payment link has closed</h1>
         <p className="muted">It may have been cancelled or replaced. Ask whoever sent it for a new one. Never pay anyone outside Housy for a link that does not open.</p>
       </section>

@@ -1,3 +1,4 @@
+import Pict from "@/components/Pict";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { currentActor } from "@/lib/collab-session";
@@ -28,7 +29,7 @@ export default async function MessagesPage({ searchParams: searchP }: { searchPa
   }
   return (
     <div className="chat-empty">
-      <div className="chat-empty-art" aria-hidden="true">💬</div>
+      <div className="chat-empty-art" aria-hidden="true"><Pict name="chat" size={34} /></div>
       <h2>Your chats</h2>
       <p className="muted">Pick a chat on the left. Agents, companies and flatmates you talk to are all here. Phone numbers and emails are shared only on plans that include them.</p>
       <Link className="btn primary" href="/directory?kind=agents">Find an agent to message</Link>

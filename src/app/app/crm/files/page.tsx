@@ -1,3 +1,4 @@
+import Pict from "@/components/Pict";
 import Link from "next/link";
 import { requireMember } from "@/lib/auth";
 import { clientDirectory } from "@/lib/services/client-files";
@@ -30,7 +31,7 @@ export default async function ClientFilesPage({ searchParams }: { searchParams?:
         <button className="btn primary" type="submit">Search</button>
       </form>
       {rows.length === 0 ? (
-        <section className="card art-empty"><div className="art-empty-ico" aria-hidden="true">🗂️</div><h2>No clients yet</h2><p className="muted">Add clients under Clients, then their properties appear here when you add them or a deal starts.</p><Link className="btn primary" href="/app/crm/clients">Go to clients</Link></section>
+        <section className="card art-empty"><div className="art-empty-ico" aria-hidden="true"><Pict name="folder" size={34} /></div><h2>No clients yet</h2><p className="muted">Add clients under Clients, then their properties appear here when you add them or a deal starts.</p><Link className="btn primary" href="/app/crm/clients">Go to clients</Link></section>
       ) : (
         <ul className="cf-grid">
           {rows.map((c, i) => (

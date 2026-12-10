@@ -66,5 +66,5 @@ export function CaptchaWidget({ provider, siteKey, place }: Props) {
   if (provider === "recaptcha_v3") {
     return <div ref={box} className="captcha captcha-v3"><input ref={v3} type="hidden" name="g-recaptcha-response" /><p className="small muted">This form is protected by reCAPTCHA. Google&apos;s <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms</a> apply.</p></div>;
   }
-  return <div ref={box} className="captcha" aria-label="Check that you are a person" />;
+  return <div ref={box} className="captcha" role="group" aria-label="Check that you are a person" />;
 }

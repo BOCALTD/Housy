@@ -1,4 +1,5 @@
 "use client";
+import Pict from "@/components/Pict";
 
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
@@ -20,7 +21,7 @@ export function LocationBubble({ lat, lng, label, accuracyM, source }: { lat: nu
       {show ? <div className="chat-map"><StreetMap mode="area" centre={{ lat, lng }} exact label={label || "Shared location"} /></div> : (
         <button type="button" className="chat-map-tap" onClick={() => setShow(true)} aria-label="Show the location on a map">{pinIcon}<span>Show on map</span></button>
       )}
-      <strong className="bubble-loc-label">📍 {label || (source === "device" ? "Current location" : "Location")}</strong>
+      <strong className="bubble-loc-label"><Pict name="pin" size={15} /> {label || (source === "device" ? "Current location" : "Location")}</strong>
       <span className="bubble-file-meta">{lat.toFixed(5)}, {lng.toFixed(5)}{accuracyM ? ` · within about ${accuracyM < 1000 ? `${accuracyM} m` : `${(accuracyM / 1000).toFixed(1)} km`}` : ""}</span>
       <a className="btn small" href={`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`} target="_blank" rel="noopener">Open in maps</a>
     </div>

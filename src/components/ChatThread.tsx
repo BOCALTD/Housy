@@ -1,4 +1,5 @@
 "use client";
+import Pict from "@/components/Pict";
 
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -230,7 +231,7 @@ export function ChatThread({ conversationId, meId, initial, initialSeen, canRepl
     <div className="chat">
       <div className="chat-scroll" ref={scroller} onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }}>
         <div className="chat-wall" aria-hidden="true" />
-        <p className="chat-lock">🔒 Messages stay between the people in this chat. Never pay before you have inspected the property. Only open files from people you trust.</p>
+        <p className="chat-lock"><Pict name="lock" size={14} /> Messages stay between the people in this chat. Never pay before you have inspected the property. Only open files from people you trust.</p>
         <ol className="chat-list" aria-live="polite">
           {msgs.map((m) => {
             const mine = m.senderId === meId;
@@ -255,16 +256,16 @@ export function ChatThread({ conversationId, meId, initial, initialSeen, canRepl
                     </Link>
                   ) : null}
                   {m.kind === "INSPECTION_REQUEST" ? (
-                    <div className="bubble-insp"><strong>📅 Inspection request</strong><span>{d.title ? `${d.title} · ` : ""}{String(d.date)} at {String(d.time)}</span></div>
+                    <div className="bubble-insp"><strong><Pict name="calendar" size={16} /> Inspection request</strong><span>{d.title ? `${d.title} · ` : ""}{String(d.date)} at {String(d.time)}</span></div>
                   ) : null}
-                  {m.kind === "INSPECTION_REPLY" ? <div className="bubble-insp"><strong>{String(d.decision) === "accept" ? "✅ Accepted" : "Declined"} the inspection request</strong></div> : null}
+                  {m.kind === "INSPECTION_REPLY" ? <div className="bubble-insp"><strong>{String(d.decision) === "accept" ? <><Pict name="check" size={16} /> Accepted</> : "Declined"} the inspection request</strong></div> : null}
                   {m.kind === "LOCATION" && typeof d.lat === "number" && typeof d.lng === "number" ? (
                     <LocationBubble lat={d.lat} lng={d.lng} label={m.body} accuracyM={typeof d.accuracyM === "number" ? d.accuracyM : null} source={String(d.source ?? "map")} />
                   ) : null}
                   {f && m.kind === "VOICE" ? (
                     <div className="bubble-voice">
-                      {url ? <audio controls preload="metadata" src={url} aria-label={`Voice note, ${formatDuration(f.durationMs ?? 0)}`} /> : <span className="small">🎙 Sending voice note…</span>}
-                      <span className="bubble-file-meta">🎙 {formatDuration(f.durationMs ?? 0)}</span>
+                      {url ? <audio controls preload="metadata" src={url} aria-label={`Voice note, ${formatDuration(f.durationMs ?? 0)}`} /> : <span className="small">Sending voice note…</span>}
+                      <span className="bubble-file-meta"><Pict name="mic" size={14} /> {formatDuration(f.durationMs ?? 0)}</span>
                     </div>
                   ) : null}
                   {f && m.kind === "FILE" && isImage(f.mime) && url ? (
@@ -283,12 +284,12 @@ export function ChatThread({ conversationId, meId, initial, initialSeen, canRepl
                   <span className="bubble-meta">
                     {m.editedAt ? <span className="bubble-edited" title={`Edited ${timeLabel(m.editedAt, timeZone)}`}>edited</span> : null}
                     <time dateTime={m.at}>{timeLabel(m.at, timeZone)}</time>
-                    {mine ? (m.state === "sending" ? <span className="clock" aria-label="Sending">🕓</span> : m.state === "failed" ? <span className="fail">Not sent</span> : <Ticks seen={isSeen} />) : null}
+                    {mine ? (m.state === "sending" ? <span className="clock" role="img" aria-label="Sending"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg></span> : m.state === "failed" ? <span className="fail">Not sent</span> : <Ticks seen={isSeen} />) : null}
                   </span>
                 </div>
                 {!m.state ? (
                   <div className="bubble-react">
-                    {tally.length ? <span className="reactions" aria-label={tally.map((t) => `${t.emoji} ${t.count}`).join(", ")}>{tally.map((t) => <span key={t.emoji} className={t.mine ? "mine" : undefined}>{t.emoji}{t.count > 1 ? <b>{t.count}</b> : null}</span>)}</span> : null}
+                    {tally.length ? <span className="reactions" role="img" aria-label={tally.map((t) => `${t.emoji} ${t.count}`).join(", ")}>{tally.map((t) => <span key={t.emoji} className={t.mine ? "mine" : undefined}>{t.emoji}{t.count > 1 ? <b>{t.count}</b> : null}</span>)}</span> : null}
                     {canReply ? <button type="button" className="react-btn" aria-label="React" aria-expanded={picker === m.id} onClick={() => setPicker((p) => (p === m.id ? null : m.id))}>{Icon.smile}</button> : null}
                     {canEdit(m) ? <button type="button" className="react-btn edit-btn" aria-label="Edit this message" title="Edit" onClick={() => startEdit(m)}><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg></button> : null}
                     {picker === m.id ? (
@@ -338,7 +339,7 @@ export function ChatThread({ conversationId, meId, initial, initialSeen, canRepl
             <div className="composer-main">
               {file ? (
                 <div className="composer-file">
-                  <span>{isImage(file.type) ? "🖼" : isAudio(file.type) ? "🎙" : "📄"} {file.name} <span className="muted">· {formatBytes(file.size)}</span></span>
+                  <span><Pict name={isImage(file.type) ? "image" : isAudio(file.type) ? "mic" : "doc"} size={16} /> {file.name} <span className="muted">· {formatBytes(file.size)}</span></span>
                   <button type="button" className="composer-file-x" aria-label="Remove the file" onClick={() => { setFile(null); if (fileInput.current) fileInput.current.value = ""; }}>×</button>
                 </div>
               ) : null}

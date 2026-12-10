@@ -14,7 +14,7 @@ export function Carousel({ children, label, few = false }: { children: React.Rea
   const hideArrows = edge.start && edge.end;
   return (
     <div className="carousel" role="region" aria-roledescription="carousel" aria-label={label}>
-      <div className={`carousel-track${few ? " few" : ""}`} ref={track} onScroll={update}>{children}</div>
+      <div className={`carousel-track${few ? " few" : ""}`} ref={track} onScroll={update} tabIndex={0} role="group" aria-label={`${label}: scroll sideways or use the arrow keys`}>{children}</div>
       {!hideArrows ? (
         <div className="carousel-ctl">
           <button type="button" className="carousel-btn" aria-label="Previous" disabled={edge.start} onClick={() => step(-1)}>‹</button>

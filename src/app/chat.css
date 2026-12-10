@@ -61,7 +61,7 @@ body:has(.chat-shell) .site-footer, body:has(.chat-shell) .to-top { display: non
 .chat-list li.them .bubble { border-top-left-radius: 6px; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .chat-list li.me .bubble { background: #4A3B14; } }
 :root[data-theme="dark"] .chat-list li.me .bubble { background: #4A3B14; }
-.bubble-name { font-size: 13px; font-weight: 700; color: #B26F00; }
+.bubble-name { font-size: 13px; font-weight: 700; color: #8A5600; }
 .bubble-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15.5px; line-height: 1.4; padding-right: 54px; }
 .card-bubble .bubble-text { padding-right: 0; }
 .bubble-meta { justify-self: end; display: inline-flex; align-items: center; gap: 4px; margin-top: -16px; font-size: 12px; color: var(--muted); }

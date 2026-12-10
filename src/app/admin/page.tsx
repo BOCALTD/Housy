@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { recentErrorCount } from "@/lib/services/error-reports";
 import { requirePlatformAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { reviewQueue } from "@/lib/services/listings";
@@ -30,6 +31,7 @@ export default async function AdminPage({ searchParams: searchP }: { searchParam
     prisma.providerLead.findMany({ orderBy: { createdAt: "desc" }, take: 50, include: { provider: { select: { shortName: true } } } }),
     providerMembers(admin.id),
   ]);
+  const crashes = await recentErrorCount(admin.id).catch(() => 0);
   const flags = await listingRiskFlags(admin.id, queue).catch(() => new Map<string, { code: string; level: "high" | "medium"; text: string }[]>());
 
   return (
@@ -37,9 +39,10 @@ export default async function AdminPage({ searchParams: searchP }: { searchParam
       <div className="stack" style={{ gap: 4 }}>
         <p className="eyebrow">Platform Super Super Admin</p>
         <h1>Platform administration</h1>
-        <p className="small"><Link href="/admin/companies">Companies</Link> · <Link href="/admin/cases">Trust and Safety cases</Link> · <Link href="/admin/reference">Reference data</Link> · <Link href="/admin/kyc">Identity and business checks</Link> · <Link href="/admin/partners">Partners</Link> · <Link href="/admin/plans">Plans, subscriptions and messaging limits</Link> · <Link href="/admin/collaborations">Collaborations</Link> · <Link href="/admin/moderation">Message reports</Link> · <Link href="/admin/rewards">Rewards</Link> · <Link href="/admin/referrals">Referrals</Link> · <Link href="/admin/vacancies">Vacancy reports</Link> (<Link href="/admin/vacancies/map">map</Link>) · <Link href="/admin/promotions">Promotions</Link> · <Link href="/admin/feedback">Ratings</Link> · <Link href="/admin/reviews">Review moderation</Link> · <Link href="/admin/awards">Top Agent awards</Link> · <Link href="/admin/completed">Completed deals</Link> · <Link href="/admin/reels">Reel moderation</Link> · <Link href="/admin/music">Music library</Link> · <Link href="/admin/notifications">Notifications and email</Link> · <Link href="/admin/payments">Payments</Link> · <Link href="/admin/finance">Finance</Link> · <Link href="/admin/ai">Assistant</Link> · <Link href="/admin/ads">Advertising</Link> · <Link href="/admin/launch">Launch readiness</Link></p>
+        <p className="small"><Link href="/admin/companies">Companies</Link> · <Link href="/admin/cases">Trust and Safety cases</Link> · <Link href="/admin/reference">Reference data</Link> · <Link href="/admin/kyc">Identity and business checks</Link> · <Link href="/admin/partners">Partners</Link> · <Link href="/admin/plans">Plans, subscriptions and messaging limits</Link> · <Link href="/admin/collaborations">Collaborations</Link> · <Link href="/admin/moderation">Message reports</Link> · <Link href="/admin/rewards">Rewards</Link> · <Link href="/admin/referrals">Referrals</Link> · <Link href="/admin/vacancies">Vacancy reports</Link> (<Link href="/admin/vacancies/map">map</Link>) · <Link href="/admin/promotions">Promotions</Link> · <Link href="/admin/feedback">Ratings</Link> · <Link href="/admin/reviews">Review moderation</Link> · <Link href="/admin/awards">Top Agent awards</Link> · <Link href="/admin/completed">Completed deals</Link> · <Link href="/admin/reels">Reel moderation</Link> · <Link href="/admin/music">Music library</Link> · <Link href="/admin/notifications">Notifications and email</Link> · <Link href="/admin/payments">Payments</Link> · <Link href="/admin/finance">Finance</Link> · <Link href="/admin/ai">Assistant</Link> · <Link href="/admin/ads">Advertising</Link> · <Link href="/admin/launch">Launch readiness</Link> · <Link href="/admin/errors">Crash reports</Link></p>
       </div>
       <Flash searchParams={{ error: sp(searchParams, "error"), notice: sp(searchParams, "notice") }} />
+      {crashes > 0 ? <div className="flash warning" role="status">{crashes} {crashes === 1 ? "crash was" : "crashes were"} reported in the last day. <Link href="/admin/errors">See crash reports</Link></div> : null}
       {mfa.enabled ? null : <div className="flash error" role="alert">Your administrator account has no second step at sign-in. <Link href="/me/security">Turn on two-step sign-in</Link> before real companies are onboarded.</div>}
 
       <section className="card">

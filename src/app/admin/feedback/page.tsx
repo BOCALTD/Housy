@@ -29,10 +29,10 @@ export default async function AdminFeedbackPage({ searchParams: searchP }: { sea
       <section className="card stack">
         <h2>Summary ({sum.total} {sum.total === 1 ? "rating" : "ratings"})</h2>
         <div className="stats">
-          <div className="stat"><span className="small muted">Overall</span><strong>{show(sum.overall)}</strong></div>
-          <div className="stat"><span className="small muted">Ease of use</span><strong>{show(sum.ease)}</strong></div>
-          <div className="stat"><span className="small muted">Trust</span><strong>{show(sum.trust)}</strong></div>
-          <div className="stat"><span className="small muted">Help</span><strong>{show(sum.support)}</strong></div>
+          <div className="stat"><b>{show(sum.overall)}</b><span>Overall</span></div>
+          <div className="stat"><b>{show(sum.ease)}</b><span>Ease of use</span></div>
+          <div className="stat"><b>{show(sum.trust)}</b><span>Trust</span></div>
+          <div className="stat"><b>{show(sum.support)}</b><span>Help</span></div>
         </div>
         <details className="inline"><summary>Spread and monthly trend</summary>
           <ul className="timeline">{sum.distribution.map((d) => <li key={d.stars}>{d.stars} out of 5: <strong>{d.count}</strong></li>)}</ul>

@@ -19,5 +19,5 @@ export function CountUp({ value }: { value: number }) {
     io.observe(el);
     return () => { io.disconnect(); cancelAnimationFrame(raf); };
   }, [value]);
-  return <b ref={ref} aria-label={value.toLocaleString("en-NG")}><span aria-hidden="true">{shown.toLocaleString("en-NG")}</span></b>;
+  return <b ref={ref}><span className="sr-only">{value.toLocaleString("en-NG")}</span><span aria-hidden="true">{shown.toLocaleString("en-NG")}</span></b>;
 }

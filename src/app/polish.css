@@ -46,8 +46,9 @@ body { background: var(--bg); min-height: 100vh; }
 .card, .stat, .done-card, .prop, .provider, .share-box { box-shadow: var(--shadow-1); }
 .card, .stat, .done-card, .prop { transition: transform .28s var(--ease-spring), box-shadow .28s, border-color .2s; }
 .stat { position: relative; overflow: hidden; }
-.stat::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: linear-gradient(180deg, var(--gold-1), var(--gold-2)); opacity: .9; }
-.stat.alert::before { background: linear-gradient(180deg, #FF8B7E, var(--bad)); }
+/* Tiles float on a soft gold-tinted fill, no edge strip. */
+.stat { background: linear-gradient(160deg, color-mix(in srgb, var(--gold-1, #E3A93F) 9%, var(--surface)), var(--surface) 70%); border-color: transparent; }
+.stat.alert { background: linear-gradient(160deg, color-mix(in srgb, var(--bad, #B42318) 12%, var(--surface)), var(--surface) 70%); }
 .stat b { white-space: nowrap; }
 .stats { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
 @media (max-width: 860px) { .stat b { overflow-wrap: normal; font-size: 21px; } .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -383,3 +384,22 @@ details.more-figures > summary { display: inline-flex; padding: 9px 16px; border
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.repost-btn.on { color: #2BD47D; border-color: #2BD47D; } }
 :root[data-theme="dark"] .btn.repost-btn.on { color: #2BD47D; border-color: #2BD47D; }
 .repost-list .repost-kind { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-right: 6px; }
+
+/* Admin crash reports: long messages wrap, technical details scroll inside their own box. */
+.crash-msg { overflow-wrap: anywhere; min-width: 0; flex: 1; }
+.crash-item code { overflow-wrap: anywhere; }
+.crash-stack { max-height: 260px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2, rgba(127,127,127,.08)); }
+
+/* Initials on picture-less avatars are drawn, not written: the link's own name ("Ada Obi's profile") is what is read aloud. */
+[data-initials]::before { content: attr(data-initials); }
+/* Keyboard users can scroll a carousel row once it has focus; the ring shows where they are. */
+.carousel-track:focus-visible { outline: 2px solid var(--gold, #E0A526); outline-offset: 4px; border-radius: 12px; }
+/* Danger buttons stay readable on dark backgrounds. */
+:root[data-theme="dark"] .btn.danger-soft { color: #FF8A80; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.danger-soft { color: #FF8A80; } }
+:root[data-theme="dark"] .blog-body a, :root[data-theme="dark"] .bubble-name { color: #F0B85A; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .blog-body a, :root:not([data-theme="light"]) .bubble-name { color: #F0B85A; } }
+
+/* Drawn icons sit on the text line like a letter. */
+.pict { display: inline-block; vertical-align: -0.18em; flex: none; }
+.art-empty-ico .pict, .chat-empty-art .pict { vertical-align: middle; }

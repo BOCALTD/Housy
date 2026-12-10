@@ -1,3 +1,4 @@
+import Pict, { type PictName } from "@/components/Pict";
 import { visitorIp } from "@/lib/request-ip";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
@@ -11,7 +12,7 @@ import { ShowMore } from "@/components/ui";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Your property", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
-const ICONS: Record<string, string> = { documents: "📄", inspections: "🧭", inventory: "📦", projects: "🛠️", valuations: "📈" };
+const ICONS: Record<string, PictName> = { documents: "doc", inspections: "compass", inventory: "box", projects: "tools", valuations: "chart" };
 
 /** What a client sees from the private link their agent or company sent: read-only, only the parts that were shared. */
 export default async function ClientView({ params }: { params: Promise<{ token: string }> }) {
@@ -24,7 +25,7 @@ export default async function ClientView({ params }: { params: Promise<{ token: 
   if (!v) {
     return (
       <section className="card art-empty" style={{ maxWidth: 560, margin: "40px auto" }}>
-        <div className="art-empty-ico" aria-hidden="true">🔒</div>
+        <div className="art-empty-ico" aria-hidden="true"><Pict name="lock" size={34} /></div>
         <h1>This link has closed</h1>
         <p className="muted">It may have expired or been closed by the company. Ask them to send you a new one.</p>
       </section>
@@ -40,10 +41,10 @@ export default async function ClientView({ params }: { params: Promise<{ token: 
         </div>
         <div className="cf-hero-art" aria-hidden="true"><span /><span /><span /></div>
       </section>
-      <nav className="cf-jump" aria-label="Sections">{v.sections.map((s) => <a key={s.key} href={`#${s.key}`} className={`cf-tile t-${s.key}`}><span aria-hidden="true">{ICONS[s.key]}</span><b>{s.items.length}</b><small>{s.title}</small></a>)}</nav>
+      <nav className="cf-jump" aria-label="Sections">{v.sections.map((s) => <a key={s.key} href={`#${s.key}`} className={`cf-tile t-${s.key}`}><span aria-hidden="true"><Pict name={ICONS[s.key] ?? "doc"} size={22} /></span><b>{s.items.length}</b><small>{s.title}</small></a>)}</nav>
       {v.sections.map((s) => (
         <section key={s.key} id={s.key} className="card stack">
-          <h2>{ICONS[s.key]} {s.title}</h2>
+          <h2><Pict name={ICONS[s.key] ?? "doc"} size={20} /> {s.title}</h2>
           {s.items.length === 0 ? <p className="muted small">Nothing recorded yet.</p> : (
             <ShowMore limit={6} noun="items" items={s.items.map((it) => (
               <div key={it.id} className="cf-item">

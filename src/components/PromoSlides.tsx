@@ -58,7 +58,7 @@ export function PromoSlides({ slides }: { slides: PromoSlide[] }) {
                       <div className="flyer-nophoto" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" strokeWidth="1.6" strokeLinejoin="round"><path d="M3 11 12 4l9 7M6 10v10h12V10" /></svg></div>
                     )}
                     <figcaption>{s.photo ? "Front view" : "Photo coming soon"}</figcaption>
-                    <div className="burst" aria-label={`${s.pct} percent off`}><span className="burst-ring" aria-hidden="true"><span className="burst-in">{s.pct}%<small>OFF</small></span></span></div>
+                    <div className="burst"><span className="sr-only">{s.pct} percent off</span><span className="burst-ring" aria-hidden="true"><span className="burst-in">{s.pct}%<small>OFF</small></span></span></div>
                   </figure>
                   <div className="slide-copy">
                     <span className="slide-eyebrow">{s.name} · {s.purpose}</span>

@@ -111,7 +111,7 @@ export function AssistantChat({ workspace = false, name, starters, compact = fal
                 </li>
               );
             })}
-            {busy ? <li className="ai-msg assistant"><span className="ai-avatar" aria-hidden="true">✦</span><div className="ai-body"><span className="ai-thinking" aria-label="Thinking"><i /><i /><i /></span></div></li> : null}
+            {busy ? <li className="ai-msg assistant"><span className="ai-avatar" aria-hidden="true">✦</span><div className="ai-body"><span className="ai-thinking" role="img" aria-label="Thinking"><i /><i /><i /></span></div></li> : null}
           </ol>
         )}
       </div>

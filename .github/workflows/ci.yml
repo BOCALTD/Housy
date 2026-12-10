@@ -59,10 +59,10 @@ jobs:
           path: |
             package-lock.json
 
-      - name: Known-vulnerability check (fails on any critical issue in what ships)
+      - name: Known-vulnerability check (fails on any high or critical issue in what ships)
         run: |
           npm audit --omit=dev --json > audit.json || true
-          node -e "const a=require('./audit.json');let bad=0;for(const [n,v] of Object.entries(a.vulnerabilities||{})){const via=(v.via||[]).filter(x=>typeof x==='object').map(x=>x.title+' '+x.url+' range '+x.range);const line='audit '+n+' '+v.severity+' fix='+JSON.stringify(v.fixAvailable)+' '+via.slice(0,3).join(' | ');console.log((v.severity==='critical'?'::error::':'::warning::')+line);if(v.severity==='critical')bad++}process.exit(bad?1:0)"
+          node -e "const a=require('./audit.json');let bad=0;for(const [n,v] of Object.entries(a.vulnerabilities||{})){const via=(v.via||[]).filter(x=>typeof x==='object').map(x=>x.title+' '+x.url+' range '+x.range);const line='audit '+n+' '+v.severity+' fix='+JSON.stringify(v.fixAvailable)+' '+via.slice(0,3).join(' | ');const stop=v.severity==='critical'||v.severity==='high';console.log((stop?'::error::':'::warning::')+line);if(stop)bad++}process.exit(bad?1:0)"
 
       - name: Generate Prisma client
         run: npx prisma generate
@@ -133,6 +133,19 @@ jobs:
         env:
           STATES_STRICT: ${{ vars.STATES_STRICT || 'true' }}
         run: scripts/ci-run.sh "Messages and windows" scripts/states-check.sh
+
+      - name: Accessibility check (axe, WCAG 2.1 A and AA, computer and phone, light and dark)
+        env:
+          A11Y_STRICT: ${{ vars.A11Y_STRICT || 'true' }}
+        run: scripts/ci-run.sh "Accessibility check" scripts/a11y-check.sh
+
+      - name: Load test (25, 50 and 100 visitors at once)
+        env:
+          LOAD_STRICT: ${{ vars.LOAD_STRICT || 'true' }}
+          LOAD_STEPS: "25,50,100"
+          LOAD_GATE: "25"
+          LOAD_P95_MS: "3000"
+        run: scripts/ci-run.sh "Load test" scripts/load-test.sh
 
       - name: Save device screenshots and report
         if: always()

@@ -1,3 +1,4 @@
+import { hashNewPassword } from "./new-password";
 import { assertNotBlocked } from "./account-moderation";
 import { normalisePhone } from "../account-type-rules";
 import { z } from "zod";
@@ -6,7 +7,6 @@ import { enqueueEmail } from "./notifications";
 import { announceNewProfile } from "./alerts";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma, withPublic, withTenant, withUser } from "../db";
-import { hashPassword } from "../auth-hash";
 import { assertCan, type Ctx } from "./context";
 
 const email = z.string().trim().toLowerCase().email("Enter a valid email address");
@@ -27,7 +27,7 @@ export async function registerSeeker(input: { name: string; email: string; passw
   }).parse(input);
   if (await prisma.user.findUnique({ where: { email: data.email } })) throw new Error("An account with that email already exists. Sign in instead, or choose “Forgot password” on the sign-in page to set a new one.");
   await assertNotBlocked(data.email, data.phone ?? "");
-  const user = await prisma.user.create({ data: { email: data.email, name: data.name, phone: data.phone, country: data.country, passwordHash: await hashPassword(data.password) } });
+  const user = await prisma.user.create({ data: { email: data.email, name: data.name, phone: data.phone, country: data.country, passwordHash: await hashNewPassword(data.password, data) } });
   await enqueueEmail(prisma, user.id, { kind: "onboarding", template: "welcome", vars: { name: user.name, kind: "seeker" }, dedupeKey: "welcome" });
   return { userId: user.id };
 }

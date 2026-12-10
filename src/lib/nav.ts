@@ -202,6 +202,7 @@ export function adminSection(): NavSection {
     ] },
     { label: "System", items: [
       { href: "/admin/notifications", label: "Notifications and email", icon: "bell" },
+      { href: "/admin/errors", label: "Crash reports", icon: "wrench" },
       { href: "/admin/ai", label: "Assistant", icon: "sparkle" },
     ] },
   ];

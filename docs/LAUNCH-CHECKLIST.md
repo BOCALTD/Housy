@@ -26,6 +26,8 @@ Everything else (email, payments, text messages, identity checks, push keys, map
 - [ ] A8: sign in as that administrator at the staff page `/auth/login` (the public `/login` refuses administrator accounts, and `/admin` shows "not found" to everyone else), open `/me/security`, turn on two-step sign-in, save the recovery codes somewhere safe (not on the same phone). Create a **second** platform administrator the same way, so one lost phone is not a lockout.
 - [ ] In *Admin → Connections*: connect outgoing email (Resend, or your host's SMTP) and press **Send me a test email**; fill in Contact and legal details; press **Make keys** under Push notifications; add a map tile provider; add Dojah or Youverify keys if you use automatic identity checks; then turn on **Platform administrators must use two-step sign-in**. In *Admin → Settings*: Paystack (live key once approved), and the rest you use. Opening these pages asks for your password again if you have not confirmed it in the last 15 minutes.
 - [ ] Add an uptime monitor on `/api/health` that alerts you by email or text, and certbot check: `sudo certbot renew --dry-run`.
+- [ ] Open *Admin → Crash reports* once a day in the first weeks: pages that broke for someone appear there with the page, device and how often. Mark each fixed once it is dealt with (it reopens by itself if it happens again).
+- [ ] Run the load test against the live server at a quiet hour (`BASE_URL=https://your-domain LOAD_STEPS=25,50,100 npx tsx scripts/load-test.ts`) and keep the report.
 - [ ] Open `/admin/launch`. Every row is Ready, or you understand and accept each warning.
 
 ## B. Backups (you)

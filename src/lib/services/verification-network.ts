@@ -1,3 +1,4 @@
+import { hashNewPassword } from "./new-password";
 import { toDateOnlyString } from "../dates";
 import { todayInLagos } from "../dates";
 import { assertNotBlocked } from "./account-moderation";
@@ -16,7 +17,6 @@ import { z } from "zod";
 import { prisma, withInviteToken, withInviteTokenAs, withPlatformAdmin, withPublic, withUser, type Tx } from "../db";
 import { notify } from "./notifications";
 import { logActivity } from "../audit";
-import { hashPassword } from "../auth-hash";
 import { hashToken, newToken } from "../tokens";
 import { rateLimit } from "../ratelimit";
 import { validateUpload } from "../storage";
@@ -666,7 +666,7 @@ export async function acceptProviderInvitation(token: string, opts: { existingUs
   } else {
     const data = acceptNew.parse({ name: opts.name, password: opts.password });
     await assertNotBlocked(inv.email, "");
-    userId = (await prisma.user.create({ data: { email: inv.email, name: data.name, passwordHash: await hashPassword(data.password) }, select: { id: true } })).id;
+    userId = (await prisma.user.create({ data: { email: inv.email, name: data.name, passwordHash: await hashNewPassword(data.password, { email: inv.email, name: data.name }) }, select: { id: true } })).id;
   }
   await withInviteTokenAs(hashToken(token), userId, async (tx) => {
     const already = await tx.providerMember.findFirst({ where: { providerId: inv.providerId, userId } });

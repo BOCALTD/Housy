@@ -35,9 +35,9 @@ Each of these has a test; none needed a code change.
 2. **The two-step encryption key falls back to the database password** when `MFA_ENCRYPTION_KEY` is not set. Set `MFA_ENCRYPTION_KEY` to its own random 32-byte value in production. Until then, changing the database password would make existing two-step secrets unreadable. (Medium)
 3. **Password-reset email needs an email provider.** None is connected. Until one is, a reset link is queued but not delivered. (Blocks account recovery in production)
 4. **The CSP allows inline scripts and styles** (`'unsafe-inline'`), because Next.js inlines its bootstrap script. A nonce-based policy would be stricter. (Low)
-5. **Passwords** are checked for length only; there is no breached-password list. (Low)
+5. ~~**Passwords** are checked for length only~~ Done (December 2026): every new password is refused if it is a common password or a padded variant of one (SecLists top 10,000), a repeat or keyboard run, or the person's own name or email; on a live server it is also checked against Have I Been Pwned's leaked-password list (only the first 5 characters of its SHA-1 leave the server; `PASSWORD_LEAK_CHECK=off` turns that part off). The server must be able to reach `api.pwnedpasswords.com`; if it cannot, passwords are accepted.
 6. **Rate limits are per address and per visitor**, held in the database. They stop casual abuse. They are not a defence against a distributed attack; put the site behind the host's firewall or a CDN with bot protection. (Low until launch)
-7. **No dependency audit in the build, and no committed lockfile**, so which versions are installed can change from one build to the next. Finding 8 is what that gap hides. Run `npm audit`, commit `package-lock.json`, and add an audit step. (Unknown, but demonstrated once)
+7. ~~**No dependency audit in the build, and no committed lockfile**~~ Done: the lockfile is committed and CI fails on any high or critical known vulnerability in what ships (December 2026: `effect`, used by the Prisma CLI, pinned to a fixed version)., so which versions are installed can change from one build to the next. Finding 8 is what that gap hides. Run `npm audit`, commit `package-lock.json`, and add an audit step. (Unknown, but demonstrated once)
 8. **No external review.** See above.
 
 # Launch audit, 30 October 2026

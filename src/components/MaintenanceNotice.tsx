@@ -1,3 +1,4 @@
+import Pict from "@/components/Pict";
 import { formatDateTime, zoneLabel } from "@/lib/dates";
 import type { MaintenanceWindow } from "@/lib/site-maintenance-rules";
 
@@ -9,7 +10,7 @@ export function MaintenancePage({ window: w, name }: { window: MaintenanceWindow
 export function MaintenanceCard({ window: w, name }: { window: MaintenanceWindow; name: string }) {
   return (
     <section className="card stack maint-card" aria-labelledby="maint-h" data-qa="maint-page">
-      <div className="maint-ico" aria-hidden="true">🛠️</div>
+      <div className="maint-ico" aria-hidden="true"><Pict name="tools" size={34} /></div>
       <h1 id="maint-h">{name} is being upgraded</h1>
       <p>We expect to be back by <strong>{formatDateTime(w.end)}</strong> ({zoneLabel(w.end)}).</p>
       {w.message ? <p className="muted">{w.message}</p> : null}

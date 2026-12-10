@@ -1,7 +1,8 @@
+import { hashNewPassword } from "./new-password";
 import { guardKey } from "./login-guard";
 import { z } from "zod";
 import { prisma } from "../db";
-import { hashPassword, verifyPassword } from "../auth-hash";
+import { verifyPassword } from "../auth-hash";
 import { hashToken, newToken } from "../tokens";
 import { rateLimit } from "../ratelimit";
 import { enqueueEmail } from "./notifications";
@@ -42,7 +43,9 @@ export async function resetLinkIsValid(token: string): Promise<boolean> {
 /** Choose a new password from a reset link. The link works once; every signed-in device is signed out. */
 export async function resetPassword(token: string, newPassword: string): Promise<void> {
   const pw = passwordRule.parse(newPassword);
-  const hash = await hashPassword(pw);
+  const link = await prisma.passwordReset.findUnique({ where: { tokenHash: hashToken(token) }, select: { user: { select: { email: true, name: true } } } });
+  if (!link) throw new Error("This link is invalid or has expired. Ask for a new one.");
+  const hash = await hashNewPassword(pw, link.user);
   await prisma.$transaction(async (tx) => {
     const r = await tx.passwordReset.findUnique({ where: { tokenHash: hashToken(token) } });
     if (!r || r.usedAt || r.expiresAt < new Date()) throw new Error("This link is invalid or has expired. Ask for a new one.");
@@ -63,7 +66,7 @@ export async function changePassword(userId: string, current: string, next: stri
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
   if (!(await verifyPassword(current, user.passwordHash))) throw new Error("Your current password is not right.");
   if (current === pw) throw new Error("Choose a password different from the current one.");
-  const hash = await hashPassword(pw);
+  const hash = await hashNewPassword(pw, user);
   await prisma.$transaction(async (tx) => {
     await tx.user.update({ where: { id: userId }, data: { passwordHash: hash } });
     await tx.session.deleteMany({ where: { userId, ...(keepSessionToken ? { tokenHash: { not: hashToken(keepSessionToken) } } : {}) } });

@@ -1,3 +1,4 @@
+import Pict from "@/components/Pict";
 import { QuickFilter } from "@/components/QuickFilter";
 import Link from "next/link";
 import { requirePlatformAdmin } from "@/lib/auth";
@@ -24,7 +25,7 @@ export default async function AdminBlog({ searchParams }: { searchParams?: Promi
       <Flash searchParams={{ error: sp(s, "error"), notice: sp(s, "notice") }} />
       {posts.length === 0 ? (
         <section className="card art-empty">
-          <div className="art-empty-ico" aria-hidden="true">✍️</div><h2>No posts yet</h2>
+          <div className="art-empty-ico" aria-hidden="true"><Pict name="pen" size={34} /></div><h2>No posts yet</h2>
           <p className="muted">Write your first article, or add Housy&apos;s four starter guides (inspections, fees, scams, flatmates) as drafts to review and publish.</p>
           <form action={startersAction}><button className="btn primary" type="submit">Add the starter guides</button></form>
         </section>

@@ -18,7 +18,7 @@ export function CountryBadge({ country, compact = false }: { country: string | n
   if (!code) return null;
   const name = countryName(code);
   return (
-    <span className={`country-badge${compact ? " compact" : ""}`} title={name} aria-label={`Based in ${name}`}>
+    <span className={`country-badge${compact ? " compact" : ""}`} title={name} role="img" aria-label={`Based in ${name}`}>
       <span className="country-flag" aria-hidden="true">{flag(code)}</span>
       <span className="country-name">{compact ? code : name}</span>
     </span>

@@ -1,3 +1,4 @@
+import Pict, { type PictName } from "@/components/Pict";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireMember } from "@/lib/auth";
@@ -13,7 +14,7 @@ import { ShareForm } from "../ShareForm";
 export const metadata = { title: "Client file" };
 export const dynamic = "force-dynamic";
 
-const ICONS: Record<Section, string> = { documents: "📄", correspondence: "✉️", inspections: "🧭", inventory: "📦", projects: "🛠️", valuations: "📈" };
+const ICONS: Record<Section, PictName> = { documents: "doc", correspondence: "mail", inspections: "compass", inventory: "box", projects: "tools", valuations: "chart" };
 
 export default async function ClientFilePage({ params, searchParams }: { params: Promise<{ clientId: string }>; searchParams?: Promise<SP> }) {
   const { clientId } = await params;
@@ -57,10 +58,10 @@ export default async function ClientFilePage({ params, searchParams }: { params:
       ) : null}
 
       {file.groups.length === 0 ? (
-        <section className="card art-empty"><div className="art-empty-ico" aria-hidden="true">🏠</div><h2>No properties in this file yet</h2><p className="muted">Add a property above. Properties from this client&apos;s deals are added on their own.</p></section>
+        <section className="card art-empty"><div className="art-empty-ico" aria-hidden="true"><Pict name="home" size={34} /></div><h2>No properties in this file yet</h2><p className="muted">Add a property above. Properties from this client&apos;s deals are added on their own.</p></section>
       ) : file.groups.map((g) => (
         <section key={g.label} className="stack">
-          <h2 className="cf-group"><span aria-hidden="true">📁</span> {humanize(g.label.split(" · ")[0])} <small>· {g.label.split(" · ")[1]}</small></h2>
+          <h2 className="cf-group"><Pict name="folder" size={30} /> {humanize(g.label.split(" · ")[0])} <small>· {g.label.split(" · ")[1]}</small></h2>
           <ShowMore limit={4} noun="properties" items={g.items.map((p) => (
             <article key={p.id} className="card cf-prop">
               <header className="cf-prop-head">
@@ -76,7 +77,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
                   return (
                     <li key={k}>
                       <Link scroll={false} className={`cf-tile t-${k}${on ? " on" : ""}`} href={on ? `/app/crm/files/${c.id}` : `/app/crm/files/${c.id}?open=${p.id}:${k}#p-${p.id}`} aria-expanded={on}>
-                        <span aria-hidden="true">{ICONS[k]}</span><b>{p.counts[k]}</b><small>{SECTIONS[k]}</small>
+                        <span aria-hidden="true"><Pict name={ICONS[k]} size={22} /></span><b>{p.counts[k]}</b><small>{SECTIONS[k]}</small>
                       </Link>
                     </li>
                   );
@@ -100,7 +101,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
               ) : null}
               {manage ? (
                 <details className="inline cf-share">
-                  <summary>🔗 Share with the client{p.links.length ? ` · ${p.links.length} open link${p.links.length === 1 ? "" : "s"}` : ""}</summary>
+                  <summary><Pict name="link" size={16} /> Share with the client{p.links.length ? ` · ${p.links.length} open link${p.links.length === 1 ? "" : "s"}` : ""}</summary>
                   <ShareForm clientId={c.id} assetId={p.id} sections={shareable} email={c.email || undefined} phone={c.phone || undefined} />
                   {p.links.length ? (
                     <ul className="cf-links">{p.links.map((l) => (

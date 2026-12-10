@@ -33,7 +33,8 @@ command -v sudo >/dev/null || { echo "This needs sudo."; exit 1; }
 if $START && command -v ss >/dev/null && ss -ltn "( sport = :$PORT )" | grep -q LISTEN; then
   OLD_PIDS=""
   for pid in $(ss -ltnp "( sport = :$PORT )" 2>/dev/null | grep -o 'pid=[0-9]*' | cut -d= -f2 | sort -u); do
-    if [ "$(readlink -f "/proc/$pid/cwd" 2>/dev/null)" = "$(pwd -P)" ]; then OLD_PIDS="$OLD_PIDS $pid"; fi
+    # Housy is a Next.js server started from this folder; another program that happens to run here is left alone.
+    if [ "$(readlink -f "/proc/$pid/cwd" 2>/dev/null)" = "$(pwd -P)" ] && tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | grep -qE 'next-server|next (start|dev)|next/dist'; then OLD_PIDS="$OLD_PIDS $pid"; fi
   done
   if [ -n "$OLD_PIDS" ]; then
     echo "== Stopping the older Housy running on port $PORT"

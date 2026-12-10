@@ -13,6 +13,8 @@ import { hashToken, newToken } from "./tokens";
 import { can, type Action, type Role } from "./permissions";
 
 const SESSION_COOKIE = "sid";
+/** A random id that marks this browser, so a sign-in from a new one can be reported to the account holder. */
+const DEVICE_COOKIE = "hdev";
 const SESSION_DAYS = 14;
 
 import { secureCookies } from "./cookie-security";
@@ -37,6 +39,23 @@ export async function createSession(userId: string, companyId: string | null, op
     path: "/",
     expires: expiresAt,
   });
+}
+
+/**
+ * After a password sign-in: tag this browser with a long-lived random id (kept only as a hash on the server) and email the
+ * person if it is a browser they have not signed in from before. Never stops a sign-in.
+ */
+export async function rememberSignInDevice(userId: string): Promise<void> {
+  try {
+    const jar = await cookies();
+    let id = jar.get(DEVICE_COOKIE)?.value ?? "";
+    if (!/^[A-Za-z0-9_-]{20,64}$/.test(id)) id = newToken();
+    jar.set(DEVICE_COOKIE, id, { httpOnly: true, sameSite: "lax", secure: await secureCookies(), path: "/", maxAge: 400 * 86400 });
+    const h = await headers();
+    const when = new Date().toLocaleString("en-NG", { timeZone: "Africa/Lagos", dateStyle: "medium", timeStyle: "short" }) + " (Lagos time)";
+    const { noteSignIn } = await import("./services/sign-in-alerts");
+    await noteSignIn(userId, id, h.get("user-agent") ?? "", when);
+  } catch { /* a sign-in alert must never block signing in */ }
 }
 
 /** The raw token of the current browser session, used to keep this device signed in when the others are signed out. */

@@ -6,12 +6,12 @@ import { personForAdmin } from "@/lib/services/account-moderation";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { humanize } from "@/lib/labels";
 import { Field, Flash, sp, type SP } from "@/components/ui";
-import { removeUserAction, restoreUserAction, suspendUserAction } from "../actions";
+import { platformAdminAction, removeUserAction, restoreUserAction, suspendUserAction } from "../actions";
 
 export const metadata = { title: "Person" };
 export const dynamic = "force-dynamic";
 
-const ACTION_WORDS: Record<string, string> = { "user.suspended": "Suspended", "user.restored": "Restored", "user.removed": "Removed permanently", "auth.account_closed": "Closed after repeated wrong passwords", "auth.account_reopened": "Reopened after a sign-in lock" };
+const ACTION_WORDS: Record<string, string> = { "user.admin_granted": "Made a platform administrator", "user.admin_removed": "Administrator access removed", "user.suspended": "Suspended", "user.restored": "Restored", "user.removed": "Removed permanently", "auth.account_closed": "Closed after repeated wrong passwords", "auth.account_reopened": "Reopened after a sign-in lock" };
 
 export default async function Person({ params: p, searchParams: s }: { params: Promise<{ id: string }>; searchParams?: Promise<SP> }) {
   const { id } = await p;
@@ -64,6 +64,31 @@ export default async function Person({ params: p, searchParams: s }: { params: P
               <div className="row"><button className="btn danger" type="submit" data-confirm="Remove this account permanently?" data-confirm-body="Their details are erased and they can never join again with this email or phone. This cannot be undone." data-confirm-ok="Remove permanently">Remove permanently</button></div>
             </form>
           </details>
+        </section>
+      )}
+
+      {u.removedAt ? null : (
+        <section className="card stack" aria-labelledby="admin-access-h">
+          <h2 id="admin-access-h">Platform administrator</h2>
+          {u.isPlatformAdmin ? (
+            <>
+              <p className="small muted">This account can open the admin area from the staff sign-in page. The last administrator cannot be removed, and you cannot remove yourself.</p>
+              {u.id === admin.id ? null : (
+                <form action={platformAdminAction} className="stack">{hidden}<input type="hidden" name="on" value="no" />
+                  <Field label="Type their email to confirm"><input name="confirmEmail" type="email" required autoComplete="off" placeholder={u.email} /></Field>
+                  <div className="row"><button className="btn danger" type="submit" data-confirm="Remove administrator access?" data-confirm-body="They are signed out everywhere and can only use the normal sign-in page from now on." data-confirm-ok="Remove access">Remove administrator access</button></div>
+                </form>
+              )}
+            </>
+          ) : u.memberships.length ? (
+            <p className="small muted">This account belongs to a company or agent workspace, so it cannot become an administrator. Ask the person to join as Personal with a separate email used only for administration, then give that account access here.</p>
+          ) : (
+            <form action={platformAdminAction} className="stack">{hidden}<input type="hidden" name="on" value="yes" />
+              <p className="small muted">Gives full access to the admin area: every company, payment and setting. Only for people you trust completely. They are signed out, emailed, and must turn on two-step sign-in at their first staff sign-in.</p>
+              <Field label="Type their email to confirm"><input name="confirmEmail" type="email" required autoComplete="off" placeholder={u.email} /></Field>
+              <div className="row"><button className="btn primary" type="submit" data-confirm="Make this person a platform administrator?" data-confirm-body="They will be able to see and change everything on Housy." data-confirm-ok="Give access" data-confirm-tone="default">Make platform administrator</button></div>
+            </form>
+          )}
         </section>
       )}
 

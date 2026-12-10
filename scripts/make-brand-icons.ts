@@ -58,6 +58,11 @@ async function main() {
     await page.setContent(`<html><body style="margin:0;background:transparent">${lock}</body></html>`);
     writeFileSync("public/brand/housy-logo-email.png", await page.screenshot({ omitBackground: true, clip: { x: 0, y: 0, width: w, height: 72 } }));
     await page.close();
+    // The white logo for the dark band at the top of every email, drawn at twice the size so it stays sharp on phones.
+    const sharpPage = await browser.newPage({ viewport: { width: w, height: 72 }, deviceScaleFactor: 2 });
+    await sharpPage.setContent(`<html><body style="margin:0;background:transparent">${lockupSvg({ height: 72, color: "#FFFFFF" })}</body></html>`);
+    writeFileSync("public/brand/housy-logo-email-white.png", await sharpPage.screenshot({ omitBackground: true, clip: { x: 0, y: 0, width: w, height: 72 } }));
+    await sharpPage.close();
   } finally {
     await browser.close();
   }

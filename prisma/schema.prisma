@@ -79,6 +79,7 @@ model User {
   @@index([phone])
   @@map("users")
   commentTyping       CommentTyping[]
+  knownDevices KnownDevice[]
 }
 
 /// Profile photo and cover photo, resized in the browser (which also drops location data) and checked again on the server.
@@ -7341,4 +7342,19 @@ model ErrorReport {
 
   @@index([resolvedAt, lastSeenAt])
   @@map("error_reports")
+}
+
+/// A browser the person has signed in from (a hash of a random id kept in that browser). A sign-in from one not seen before
+/// is emailed to them.
+model KnownDevice {
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  deviceHash String   @map("device_hash")
+  label      String   @default("")
+  createdAt  DateTime @default(now()) @map("created_at")
+  lastSeenAt DateTime @default(now()) @map("last_seen_at")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, deviceHash])
+  @@map("known_devices")
 }

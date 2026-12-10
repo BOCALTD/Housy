@@ -12,7 +12,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { prisma, withPlatformAdmin, withTenant, withUser } from "../db";
 import { logActivity } from "../audit";
-import { notify } from "./notifications";
+import { enqueueEmail, notify } from "./notifications";
 import { system } from "./rewards";
 import { eraseAccount } from "./privacy";
 import { suspendCompany, restoreCompany } from "./governance";
@@ -142,5 +142,39 @@ export async function personForAdmin(adminId: string, userId: string) {
       tx.session.count({ where: { userId, expiresAt: { gt: new Date() } } }),
     ]);
     return { ...u, memberships, history, sessions };
+  });
+}
+
+/**
+ * Make someone a platform administrator, or take it away. Only an administrator who uses two-step sign-in can do it, the
+ * acting administrator types the person's email to confirm, and every change is recorded and emailed to the person.
+ * An administrator account is for administration only (the public sign-in refuses it), so an account that belongs to a
+ * company or agent workspace cannot be made one: the person joins with a separate email for admin work. The last
+ * administrator can never be removed, and nobody removes their own access.
+ */
+export async function setPlatformAdmin(adminId: string, userId: string, on: boolean, typedEmail: string): Promise<void> {
+  const admin = await prisma.user.findUnique({ where: { id: adminId }, select: { isPlatformAdmin: true, mfaEnabledAt: true, name: true } });
+  if (!admin?.isPlatformAdmin) throw new Error("Only a platform administrator can do that.");
+  if (!admin.mfaEnabledAt) throw new Error("Turn on two-step sign-in for your own account first (My account, Security).");
+  const u = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, email: true, isPlatformAdmin: true, suspendedAt: true, removedAt: true } });
+  if (!u || u.removedAt) throw new Error("That account was not found.");
+  if (typedEmail.trim().toLowerCase() !== u.email.toLowerCase()) throw new Error("Type the person's email address exactly to confirm.");
+  if (on) {
+    if (u.isPlatformAdmin) throw new Error("This person is already an administrator.");
+    if (u.suspendedAt) throw new Error("Restore this account before giving it administrator access.");
+    if ((await companiesOf(userId)).length) throw new Error("This account belongs to a company or agent workspace. Ask the person to join with a separate email used only for administration, then give that account access.");
+  } else {
+    if (!u.isPlatformAdmin) throw new Error("This person is not an administrator.");
+    if (userId === adminId) throw new Error("You cannot remove your own administrator access. Ask another administrator.");
+    if ((await prisma.user.count({ where: { isPlatformAdmin: true, removedAt: null } })) <= 1) throw new Error("This is the last administrator, so the access cannot be removed.");
+  }
+  await withPlatformAdmin(adminId, async (tx) => {
+    await tx.user.update({ where: { id: userId }, data: { isPlatformAdmin: on } });
+    // Signed out everywhere: the next sign-in is on the right page (staff or public) with the right access.
+    await tx.session.deleteMany({ where: { userId } });
+    await logActivity(tx, { companyId: null, actorId: adminId, entityType: "user", entityId: userId, action: on ? "user.admin_granted" : "user.admin_removed", detail: {} });
+    await enqueueEmail(tx, userId, on
+      ? { kind: "security.admin_granted", template: "security_notice", vars: { title: "You are now a Housy administrator", body: `${admin.name} gave your account platform administrator access. Sign in on the staff page, then turn on two-step sign-in in Security before anything else.`, cta: "Open the staff sign-in", link: "/auth/login" } }
+      : { kind: "security.admin_removed", template: "security_notice", vars: { title: "Your administrator access was removed", body: `${admin.name} removed platform administrator access from your account. You can still sign in on the normal page.`, cta: "Sign in", link: "/login" } });
   });
 }

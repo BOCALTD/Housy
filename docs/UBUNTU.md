@@ -58,7 +58,7 @@ Then open `https://your-domain/setup`, enter the setup token and create the firs
 - **You patch the system.** Security updates install automatically; kernel updates need an occasional reboot. A reboot restarts everything by itself (services are enabled), but check `/api/health` after.
 - **You renew TLS.** certbot renews by timer; check `sudo certbot renew --dry-run` after setup.
 - **You watch it.** Nothing alerts you. Point an uptime monitor (any free one) at `/api/health` and make it email or text you; check disk space (`df -h`) because uploaded documents live in the database.
-- **Capacity.** One modest server is fine for a pilot; a load test has not been done (see `PERFORMANCE.md`).
+- **Capacity.** One modest server is fine for a pilot. A load test runs in CI and can be run against your server (see `PERFORMANCE.md`).
 - **Do not expose PostgreSQL.** Leave `listen_addresses` at its default and the firewall as installed.
 
 ## 6. Files

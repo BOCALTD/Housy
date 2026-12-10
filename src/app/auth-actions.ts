@@ -7,7 +7,7 @@ import { acceptLegal } from "@/lib/services/legal-pages";
 
 import { safeLocalPath } from "@/lib/security";
 import { prisma, withUser } from "@/lib/db";
-import { ADMIN_SESSION_HOURS, createSession, destroySession, getSession, setActiveCompany, verifyPassword, hashPassword } from "@/lib/auth";
+import { ADMIN_SESSION_HOURS, createSession, destroySession, getSession, rememberSignInDevice, setActiveCompany, verifyPassword, hashPassword } from "@/lib/auth";
 import { notify } from "@/lib/services/notifications";
 import { logActivity } from "@/lib/audit";
 import { act, phoneFrom, str, withNotice } from "@/lib/forms";
@@ -68,6 +68,7 @@ export async function joinAction(form: FormData) {
       await captureReferral({ id: userId, name, email: email.toLowerCase(), companyId }, "COMPANY", await takeReferral());
       await acceptLegal(userId);
       await createSession(userId, companyId);
+      await rememberSignInDevice(userId);
       return "/app?notice=" + encodeURIComponent("Your company workspace is ready. Start with Business set-up.");
     }
     if (as === "agent") {
@@ -75,12 +76,14 @@ export async function joinAction(form: FormData) {
       await captureReferral({ id: userId, name, email: email.toLowerCase(), companyId }, "COMPANY", await takeReferral());
       await acceptLegal(userId);
       await createSession(userId, companyId);
+      await rememberSignInDevice(userId);
       return "/app/profile?notice=" + encodeURIComponent("Your agent account is ready. Finish your profile so clients can find you.");
     }
     const { userId } = await registerSeeker({ name, email, password: confirmedPassword(form), phone: phoneFrom(form), country: str(form, "country") || "NG" });
     await captureReferral({ id: userId, name, email: email.toLowerCase() }, "SEEKER", await takeReferral());
     await acceptLegal(userId);
     await createSession(userId, null);
+    await rememberSignInDevice(userId);
     const next = safeLocalPath(str(form, "next"), "");
     if (next) return next;
     return "/me?notice=" + encodeURIComponent("Your account is ready.");
@@ -131,6 +134,7 @@ export async function loginAction(form: FormData) {
     const pick = as === "agent" ? kinds.find((k) => k.role === "AGENT" || k.businessType === "INDEPENDENT_AGENT")
       : as === "company" ? kinds.find((k) => k.role !== "AGENT" && k.businessType !== "INDEPENDENT_AGENT") : kinds[0];
     await createSession(user.id, pick?.companyId ?? null);
+    await rememberSignInDevice(user.id);
     // Signing in ends a break: the profile shows again and emails resume.
     const back = await endBreak(user.id);
     const next = safeLocalPath(str(form, "next"), "") || landingFor(as, user.isPlatformAdmin);
@@ -167,6 +171,7 @@ export async function adminLoginAction(form: FormData) {
     }
     await recordSuccessfulSignIn(email);
     await createSession(user.id, null, { hours: ADMIN_SESSION_HOURS });
+    await rememberSignInDevice(user.id);
     const when = new Date().toLocaleString("en-NG", { timeZone: requestTimeZone(), dateStyle: "medium", timeStyle: "short" });
     await withUser(user.id, (tx) => notify(tx, user.id, { kind: "security.admin_signin", title: "Staff sign-in to your administrator account",
       body: `Signed in on ${when} from ${ip}. If this was not you, change your password and sign out every device from Security now.`, link: "/me/security" })).catch(() => {});

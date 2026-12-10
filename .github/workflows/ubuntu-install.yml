@@ -97,15 +97,20 @@ jobs:
           curl -s http://127.0.0.1:3000/browse | grep -qi "demo\|sample" || { echo "sample listings not shown"; exit 1; }
       - name: Run again (keeps the database and settings)
         run: |
+          # Stop the app from the step before, including the server process it started (named next-server).
           pkill -f "next start" || true
+          pkill -f next-server || true
+          for i in $(seq 1 20); do ss -ltn "( sport = :3000 )" | grep -q LISTEN || break; sleep 0.5; done
           bash scripts/ubuntu-local.sh --no-start | tee /tmp/second.log
           grep -q "Keeping your existing .env" /tmp/second.log
           grep -q "Already built from this code" /tmp/second.log
       - name: A busy port is reported before building, with the way out
         run: |
+          # Another program (not Housy) holds the port: the script must stop and say so, not replace it.
           python3 -m http.server 3000 --bind 127.0.0.1 >/dev/null 2>&1 &
           sleep 2
-          if bash scripts/ubuntu-local.sh > /tmp/busy.log 2>&1; then echo "should have stopped"; exit 1; fi
+          ss -ltnp "( sport = :3000 )" | grep -q python || { echo "the stand-in program did not get the port"; ss -ltnp; exit 1; }
+          if timeout 300 bash scripts/ubuntu-local.sh > /tmp/busy.log 2>&1; then echo "should have stopped"; exit 1; fi
           cat /tmp/busy.log
           grep -q "Port 3000 is already in use" /tmp/busy.log
           grep -q -- "--port 3001" /tmp/busy.log

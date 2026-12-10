@@ -45,7 +45,7 @@ export function browserOf(ua: string): string {
 /** Errors that are noise, not Housy's fault: browser extensions, cancelled loads, a closed tab mid-request. */
 export function ignorable(message: string, stack = ""): boolean {
   const m = `${message}\n${stack}`;
-  return /ResizeObserver loop|chrome-extension:\/\/|moz-extension:\/\/|safari-(web-)?extension:\/\/|AbortError|The user aborted a request|NEXT_REDIRECT|NEXT_NOT_FOUND|NEXT_HTTP_ERROR_FALLBACK|Load failed$|^Script error\.?$|Failed to fetch dynamically imported module/i.test(m);
+  return /ResizeObserver loop|chrome-extension:\/\/|moz-extension:\/\/|safari-(web-)?extension:\/\/|AbortError|The user aborted a request|NEXT_REDIRECT|NEXT_NOT_FOUND|NEXT_HTTP_ERROR_FALLBACK|Load failed$|^Script error\.?$|Failed to fetch dynamically imported module|_rsc=.*access control checks/i.test(m);
 }
 
 /** The first stack line that points into the app, without line and column (they change with every build). */

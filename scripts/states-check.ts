@@ -109,7 +109,9 @@ async function run() {
     await ctx.addCookies([{ name: "sid", value: seeker, domain: new URL(BASE).hostname, path: "/" }, { name: "cookie_choice", value: "essential", domain: new URL(BASE).hostname, path: "/" }]);
     const page = await ctx.newPage();
     const errors: string[] = [];
-    page.on("pageerror", (e) => errors.push(e.message.slice(0, 200)));
+    // WebKit reports a page-data request cut short by leaving the page as "cannot load ... due to access control checks": a
+    // cancelled download, not a script fault.
+    page.on("pageerror", (e) => { if (!/_rsc=.*access control checks|Load failed$/.test(e.message)) errors.push(e.message.slice(0, 200)); });
     const open = async () => { await page.goto(BASE + "/qa/states", { waitUntil: "load" }); await page.waitForFunction(() => document.documentElement.dataset.hydrated === "1", null, { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(400); };
     const P = prof.name, S = !!prof.shots;
     try {

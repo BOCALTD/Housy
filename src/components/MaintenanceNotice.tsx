@@ -15,7 +15,7 @@ export function MaintenanceCard({ window: w, name }: { window: MaintenanceWindow
       <p>We expect to be back by <strong>{formatDateTime(w.end)}</strong> ({zoneLabel(w.end)}).</p>
       {w.message ? <p className="muted">{w.message}</p> : null}
       <p className="small muted">Your account and data are safe. Payments made before the upgrade began are confirmed when the site reopens. Refresh this page later.</p>
-      <p className="small"><a href="/login">Housy staff sign in</a></p>
+      <p className="small"><a href="/auth/login">Housy staff sign in</a></p>
     </section>
   );
 }

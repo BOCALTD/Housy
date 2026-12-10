@@ -340,7 +340,8 @@ test("renewal: an invoice is raised once as the end nears, reminders go once per
   const renewed = await sys((tx) => tx.subscription.findFirstOrThrow({ where: { ownerUserId: buyer.id } }));
   assert.equal(renewed.status, "ACTIVE");
   assert.ok(renewed.periodEnd.getTime() > overdue.getTime() + 27 * 864e5);
-  assert.ok(renewed.periodEnd.getTime() < overdue.getTime() + 32 * 864e5);
+  // Up to a month and two days: the period runs to the close of the Lagos day, which late in the UTC evening is already tomorrow.
+  assert.ok(renewed.periodEnd.getTime() < overdue.getTime() + 33 * 864e5);
   const evs = await sys((tx) => tx.subscriptionEvent.findMany({ where: { subscriptionId: sub.id }, orderBy: { createdAt: "asc" } }));
   assert.deepEqual(evs.map((e) => e.kind), ["ASSIGNED", "RENEWED"]);
 });

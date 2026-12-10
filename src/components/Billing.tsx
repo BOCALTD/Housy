@@ -1,3 +1,5 @@
+import { appPlatform } from "@/lib/app-request";
+import { IOS_NO_DIGITAL_SALES } from "@/lib/app-links";
 import Link from "next/link";
 import { QuickFilter } from "@/components/QuickFilter";
 import { allPlans, buyablePlans, myInvoices, payerRegion, readBankInstructions, type Payer } from "@/lib/services/billing";
@@ -25,12 +27,15 @@ export async function BillingPanel({ payer, from, cycle = "plan" }: { payer: Pay
     allPlans(payer.companyId ? ["COMPANY"] : ["SEEKER", "AGENT"]),
   ]);
   const [region, yearlyMonths, renew] = await Promise.all([payerRegion(payer), readYearlyMonths(), autoRenewStatus(payer)]);
-  const online = !!(await onlineProviderFor(region.country));
-  const bank = online ? "" : await readBankInstructions();
+  // Inside the iPhone app nothing owed to Housy is paid (Apple's rule for digital services): no pay buttons, no bank details.
+  const ios = (await appPlatform()) === "ios";
+  const online = !ios && !!(await onlineProviderFor(region.country));
+  const bank = online || ios ? "" : await readBankInstructions();
   const base = from === "app" ? "/app/billing" : "/me/billing";
   const open = invoices.filter((i) => i.status === "OPEN");
   return (
     <div className="stack-lg">
+      {ios ? <p className="flash" role="status">{IOS_NO_DIGITAL_SALES}</p> : null}
       <section className="card stack">
         {plan.sub ? (
           <>
@@ -115,12 +120,14 @@ export async function BillingPanel({ payer, from, cycle = "plan" }: { payer: Pay
 }
 
 export async function InvoicePanel({ payer, from, invoice }: { payer: Payer; from: "me" | "app"; invoice: NonNullable<Awaited<ReturnType<typeof import("@/lib/services/billing").invoiceFor>>> }) {
-  const online = !!(await onlineProviderFor((await payerRegion(payer)).country));
-  const bank = invoice.status === "OPEN" && !online ? await readBankInstructions() : "";
+  const ios = (await appPlatform()) === "ios";
+  const online = !ios && !!(await onlineProviderFor((await payerRegion(payer)).country));
+  const bank = invoice.status === "OPEN" && !online && !ios ? await readBankInstructions() : "";
   const credit = invoice.status === "OPEN" && invoice.purpose === "SUBSCRIPTION" ? await rewardCredit(payer.userId) : null;
   const base = from === "app" ? "/app/billing" : "/me/billing";
   return (
     <div className="stack-lg">
+      {ios && invoice.status === "OPEN" ? <p className="flash" role="status">{IOS_NO_DIGITAL_SALES}</p> : null}
       <section className="card stack">
         <div className="row between"><h2>{invoice.ref}</h2><Pill status={invTone(invoice.status)} label={humanize(invoice.status)} /></div>
         <p>{invoice.description}</p>

@@ -39,5 +39,5 @@ export function windowProblem(start: Date, end: Date, now: Date, emergency: bool
  * maintenance page itself. Everything under /api (payment messages, scheduled jobs, health) is not affected at all.
  */
 export function openDuringMaintenance(path: string): boolean {
-  return /^\/(admin|login|auth|legal|api|maintenance)(\/|$|\?)/.test(path) || /^\/(_next|favicon|icon|apple-icon|manifest|robots|sw\.js|health\.js|offline)/.test(path);
+  return /^\/(admin|login|auth|legal|api|maintenance|\.well-known)(\/|$|\?)/.test(path) || path === "/apple-app-site-association" || /^\/(_next|favicon|icon|apple-icon|manifest|robots|sw\.js|health\.js|offline)/.test(path);
 }

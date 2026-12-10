@@ -80,6 +80,7 @@ model User {
   @@map("users")
   commentTyping       CommentTyping[]
   knownDevices KnownDevice[]
+  appPushDevices AppPushDevice[]
 }
 
 /// Profile photo and cover photo, resized in the browser (which also drops location data) and checked again on the server.
@@ -7357,4 +7358,26 @@ model KnownDevice {
 
   @@unique([userId, deviceHash])
   @@map("known_devices")
+}
+
+enum AppPlatform {
+  ANDROID
+  IOS
+}
+
+/// A phone running the Housy app, with the push token Firebase (Android) or Apple (iPhone) gave it.
+model AppPushDevice {
+  id            String      @id @default(uuid())
+  userId        String      @map("user_id")
+  platform      AppPlatform
+  token         String      @unique
+  label         String      @default("")
+  failures      Int         @default(0)
+  lastSuccessAt DateTime?   @map("last_success_at")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @default(now()) @updatedAt @map("updated_at")
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("app_push_devices")
 }

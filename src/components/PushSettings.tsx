@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { inApp } from "./AppBridge";
 import { useRouter } from "next/navigation";
 import { addDeviceAction, removeDeviceAction, testPushAction } from "@/app/push-actions";
 
@@ -15,7 +16,7 @@ function deviceLabel(ua: string) {
   return `${os} · ${browser}`;
 }
 
-type State = "checking" | "unsupported" | "ios-install" | "blocked" | "off" | "on" | "no-worker";
+type State = "checking" | "unsupported" | "ios-install" | "blocked" | "off" | "on" | "no-worker" | "app";
 
 /** Turn push notifications on or off for this device, and send a test. Never asks for permission until the person presses the button. */
 export function PushSettings({ publicKey }: { publicKey: string | null }) {
@@ -26,6 +27,8 @@ export function PushSettings({ publicKey }: { publicKey: string | null }) {
 
   useEffect(() => {
     void (async () => {
+      // Inside the Housy phone app, notifications come through the app itself (see AppBridge).
+      if (inApp()) { setState("app"); return; }
       const ios = /iPhone|iPad/.test(navigator.userAgent);
       const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
       if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) { setState(ios && !standalone ? "ios-install" : "unsupported"); return; }
@@ -36,6 +39,7 @@ export function PushSettings({ publicKey }: { publicKey: string | null }) {
     })();
   }, []);
 
+  if (state === "app") return <p className="small muted">You are using the Housy app, so notifications come through the app. To turn them on or off, open your phone&apos;s Settings, then Notifications, then Housy.</p>;
   if (!publicKey) return <p className="small muted">Push notifications are not set up on this server yet. In-app notices and email still work.</p>;
 
   const turnOn = async () => {

@@ -2,6 +2,7 @@
 
 import { toast } from "@/components/toast";
 import { copyText } from "./CopyButton";
+import { inApp, nativeShare as appShare } from "./AppBridge";
 
 import { useEffect, useId, useRef, useState } from "react";
 import { shareCodeAction } from "@/app/share-actions";
@@ -36,6 +37,8 @@ export default function ShareButton({ kind, path, title, text, photos = [], vide
   const [canShare, setCanShare] = useState(false);
 
   useEffect(() => {
+    // Inside the phone app the phone's own share sheet is used (Android's in-app browser has no navigator.share).
+    if (inApp()) { setCanShare(true); setCanFiles(false); return; }
     setCanShare(typeof navigator !== "undefined" && typeof navigator.share === "function");
     try {
       const probe = new File([new Uint8Array(1)], "x.jpg", { type: "image/jpeg" });
@@ -106,7 +109,8 @@ export default function ShareButton({ kind, path, title, text, photos = [], vide
     // With files attached many apps drop the separate link, so it goes in the words too; without files it goes once, as the link.
     const data: ShareData = withFiles && prepared ? { title, text: `${text}\n${url}`, files: prepared } : { title, text, url };
     let p: Promise<void>;
-    try { p = navigator.share(data); } catch (e) { p = Promise.reject(e); }
+    if (inApp()) p = appShare({ title, text, url }).then((ok) => { if (!ok) throw new Error("not opened"); });
+    else try { p = navigator.share(data); } catch (e) { p = Promise.reject(e); }
     setBusy(true);
     // The browser never tells a page which app was picked, so the message says what is known: it went through their choice.
     const where = kind === "reel" && signedIn ? "It counts on the reel's shares. To show it to your followers on Housy, use Repost." : kind === "property" && signedIn ? "To show it to your followers on Housy, use Repost." : undefined;

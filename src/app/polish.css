@@ -403,3 +403,12 @@ details.more-figures > summary { display: inline-flex; padding: 9px 16px; border
 /* Drawn icons sit on the text line like a letter. */
 .pict { display: inline-block; vertical-align: -0.18em; flex: none; }
 .art-empty-ico .pict, .chat-empty-art .pict { vertical-align: middle; }
+
+/* "Get the app" buttons in the footer, once the apps are published. Not shown inside the apps. */
+.get-app { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.store-btn { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 16px 6px 12px; border-radius: 14px; background: #0E0F12; color: #fff; text-decoration: none; box-shadow: 0 6px 16px rgba(0,0,0,.25); transition: transform .15s ease, box-shadow .15s ease; }
+.store-btn:hover { transform: translateY(-1px); box-shadow: 0 10px 22px rgba(0,0,0,.3); color: #fff; }
+.store-btn span { display: flex; flex-direction: column; line-height: 1.1; }
+.store-btn small { font-size: 11px; opacity: .8; }
+.store-btn b { font-size: 15px; }
+.in-app .get-app, .in-app .install-btn { display: none !important; }

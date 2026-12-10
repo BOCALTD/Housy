@@ -1,0 +1,8 @@
+{
+  "name": "Housy",
+  "appId": "com.housy.app",
+  "url": "https://housy.example",
+  "themeColor": "#1F2125",
+  "version": "1.0.0",
+  "build": 1
+}

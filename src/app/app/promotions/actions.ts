@@ -1,5 +1,6 @@
 "use server";
 
+import { refuseDigitalSaleOnIos } from "@/lib/app-request";
 import { requireMember } from "@/lib/auth";
 import { act, str, withNotice } from "@/lib/forms";
 import { can } from "@/lib/permissions";
@@ -11,6 +12,7 @@ const invoicePath = (id: string, notice: string) => `/app/billing/${encodeURICom
 
 export async function requestPromoAction(form: FormData) {
   return act(BACK, async () => {
+    await refuseDigitalSaleOnIos();
     const m = await requireMember("listing.manage");
     const r = await requestPromo(m, str(form, "campaignId"), str(form, "listingId"), str(form, "promoPrice"));
     if (r.invoiceId && can(m.role, "billing.manage")) return invoicePath(r.invoiceId, "Request sent. Pay the promotion fee here, online or by bank transfer, and the platform reviews it.");
@@ -26,6 +28,7 @@ export async function withdrawPromoAction(form: FormData) {
 }
 export async function requestBoostAction(form: FormData) {
   return act(BACK, async () => {
+    await refuseDigitalSaleOnIos();
     const m = await requireMember("listing.manage");
     const r = await requestBoost(m, { listingId: str(form, "listingId"), days: str(form, "days") });
     if (can(m.role, "billing.manage")) return invoicePath(r.invoice.id, "Pay this invoice to start the boost.");

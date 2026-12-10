@@ -1,6 +1,7 @@
 // Push notifications to people's phones and computers. Devices are added by the person; messages are queued by notify()
 // and sent by a job every minute. Nothing is sent until VAPID keys are configured.
-import { loadRuntimeEnv } from "../runtime-env";
+import { envNow, loadRuntimeEnv } from "../runtime-env";
+import { nativeSenderFromEnv, type NativeSender } from "../native-push";
 import { withPlatformAdmin, withUser } from "../db";
 import { makeSender, validSubscription, vapidFromEnv, type PushSender } from "../webpush";
 
@@ -34,29 +35,76 @@ export async function removeDevice(userId: string, idOrEndpoint: string) {
   await withUser(userId, (tx) => tx.pushSubscription.deleteMany({ where: { userId, OR: [{ id: idOrEndpoint }, { endpoint: idOrEndpoint }] } }));
 }
 
+/** The phone app hands over its push token after the person allows notifications. One record per token. */
+export async function addAppDevice(userId: string, input: { platform: string; token: string; label: string }) {
+  const platform = input.platform === "ios" ? "IOS" : input.platform === "android" ? "ANDROID" : null;
+  const token = input.token.trim();
+  if (!platform || !/^[A-Za-z0-9:_\-.]{20,4096}$/.test(token)) throw new Error("This phone's notification details were not accepted");
+  const label = input.label.trim().slice(0, 120) || (platform === "IOS" ? "iPhone app" : "Android app");
+  await withPlatformAdmin(SYSTEM, (tx) => tx.appPushDevice.deleteMany({ where: { token, userId: { not: userId } } }));
+  await withUser(userId, async (tx) => {
+    const had = await tx.appPushDevice.findUnique({ where: { token } });
+    if (had) { await tx.appPushDevice.update({ where: { id: had.id }, data: { label, failures: 0 } }); return; }
+    const count = await tx.appPushDevice.count({ where: { userId } });
+    if (count >= MAX_DEVICES) {
+      const oldest = await tx.appPushDevice.findFirst({ where: { userId }, orderBy: { updatedAt: "asc" } });
+      if (oldest) await tx.appPushDevice.delete({ where: { id: oldest.id } });
+    }
+    await tx.appPushDevice.create({ data: { userId, platform, token, label } });
+  });
+}
+
+/** Signing out of the app, or turning notifications off there. */
+export async function removeAppDevice(userId: string, token: string) {
+  await withUser(userId, (tx) => tx.appPushDevice.deleteMany({ where: { userId, token } }));
+}
+
+export async function myAppDevices(userId: string) {
+  return withUser(userId, (tx) => tx.appPushDevice.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, select: { id: true, platform: true, label: true, createdAt: true, lastSuccessAt: true } }));
+}
+
 /** Send what is waiting. Returns counts for the job log. */
-export async function processPushQueue(sender: PushSender | null = null, now = new Date()) {
+export async function processPushQueue(sender: PushSender | null = null, now = new Date(), nativeSender: NativeSender | null = null) {
   await loadRuntimeEnv();
   const keys = vapidFromEnv();
   const send = sender ?? (keys ? makeSender(keys) : null);
-  const stats = { sent: 0, failed: 0, dropped: 0, devicesRemoved: 0, configured: !!send };
+  const native = nativeSender ?? nativeSenderFromEnv(envNow());
+  const stats = { sent: 0, failed: 0, dropped: 0, devicesRemoved: 0, configured: !!send || !!native };
   await withPlatformAdmin(SYSTEM, async (tx) => {
     // Old messages are not worth delivering late; messages for people with no device are never sent.
     await tx.pushOutbox.deleteMany({ where: { OR: [{ createdAt: { lt: new Date(now.getTime() - KEEP_HOURS * 3600_000) } }, { sentAt: { not: null }, createdAt: { lt: new Date(now.getTime() - 3600_000) } }, { attempts: { gte: MAX_ATTEMPTS } }] } });
   });
-  if (!send) return stats;
+  if (!send && !native) return stats;
   // Most people have no device: drop their messages in one statement, so the batch below is only real work.
-  stats.dropped += await withPlatformAdmin(SYSTEM, (tx) => tx.$executeRaw`DELETE FROM push_outbox o WHERE o.sent_at IS NULL AND NOT EXISTS (SELECT 1 FROM push_subscriptions s WHERE s.user_id = o.user_id)`);
+  stats.dropped += await withPlatformAdmin(SYSTEM, (tx) => tx.$executeRaw`DELETE FROM push_outbox o WHERE o.sent_at IS NULL AND NOT EXISTS (SELECT 1 FROM push_subscriptions s WHERE s.user_id = o.user_id) AND NOT EXISTS (SELECT 1 FROM app_push_devices a WHERE a.user_id = o.user_id)`);
   const due = await withPlatformAdmin(SYSTEM, (tx) => tx.pushOutbox.findMany({ where: { sentAt: null }, orderBy: { createdAt: "asc" }, take: BATCH }));
   if (due.length === 0) return stats;
-  const devices = await withPlatformAdmin(SYSTEM, (tx) => tx.pushSubscription.findMany({ where: { userId: { in: [...new Set(due.map((d) => d.userId))] } } }));
+  const people = [...new Set(due.map((d) => d.userId))];
+  const devices = send ? await withPlatformAdmin(SYSTEM, (tx) => tx.pushSubscription.findMany({ where: { userId: { in: people } } })) : [];
+  const phones = native ? await withPlatformAdmin(SYSTEM, (tx) => tx.appPushDevice.findMany({ where: { userId: { in: people } } })) : [];
   for (const m of due) {
     const mine = devices.filter((d) => d.userId === m.userId);
-    if (mine.length === 0) { await withPlatformAdmin(SYSTEM, (tx) => tx.pushOutbox.delete({ where: { id: m.id } })); stats.dropped += 1; continue; }
+    const myPhones = phones.filter((d) => d.userId === m.userId);
+    if (mine.length === 0 && myPhones.length === 0) { await withPlatformAdmin(SYSTEM, (tx) => tx.pushOutbox.delete({ where: { id: m.id } })); stats.dropped += 1; continue; }
     let delivered = false, retry = false;
-    for (const d of mine) {
+    const url = m.link.startsWith("/") ? m.link : "/me/notifications";
+    for (const p of myPhones) {
+      const r = await native!(p.platform, p.token, { title: m.title, body: m.body, url, tag: m.kind }).catch(() => ({ status: 0, gone: false }));
+      if (r.status >= 200 && r.status < 300) {
+        delivered = true;
+        await withPlatformAdmin(SYSTEM, (tx) => tx.appPushDevice.update({ where: { id: p.id }, data: { lastSuccessAt: now, failures: 0 } }));
+      } else if (r.gone) {
+        await withPlatformAdmin(SYSTEM, (tx) => tx.appPushDevice.delete({ where: { id: p.id } }));
+        stats.devicesRemoved += 1;
+      } else {
+        retry = true;
+        const failures = p.failures + 1;
+        await withPlatformAdmin(SYSTEM, (tx) => failures >= 20 ? tx.appPushDevice.delete({ where: { id: p.id } }) : tx.appPushDevice.update({ where: { id: p.id }, data: { failures } }));
+      }
+    }
+    for (const d of send ? mine : []) {
       try {
-        const r = await send({ endpoint: d.endpoint, p256dh: d.p256dh, auth: d.auth }, { title: m.title, body: m.body, url: m.link.startsWith("/") ? m.link : "/me/notifications", tag: m.kind });
+        const r = await send!({ endpoint: d.endpoint, p256dh: d.p256dh, auth: d.auth }, { title: m.title, body: m.body, url, tag: m.kind });
         if (r.status >= 200 && r.status < 300) {
           delivered = true;
           await withPlatformAdmin(SYSTEM, (tx) => tx.pushSubscription.update({ where: { id: d.id }, data: { lastSuccessAt: now, failures: 0 } }));
@@ -84,18 +132,25 @@ export async function processPushQueue(sender: PushSender | null = null, now = n
 }
 
 /** Send a test message straight to the person's devices, so they can see it works. */
-export async function sendTestPush(userId: string, sender: PushSender | null = null) {
+export async function sendTestPush(userId: string, sender: PushSender | null = null, nativeSender: NativeSender | null = null) {
   await loadRuntimeEnv();
   const keys = vapidFromEnv();
   const send = sender ?? (keys ? makeSender(keys) : null);
-  if (!send) throw new Error("Push notifications are not set up on this server yet");
-  const devices = await withUser(userId, (tx) => tx.pushSubscription.findMany({ where: { userId } }));
-  if (devices.length === 0) throw new Error("Turn on notifications on this device first");
+  const native = nativeSender ?? nativeSenderFromEnv(envNow());
+  if (!send && !native) throw new Error("Push notifications are not set up on this server yet");
+  const devices = send ? await withUser(userId, (tx) => tx.pushSubscription.findMany({ where: { userId } })) : [];
+  const phones = native ? await withUser(userId, (tx) => tx.appPushDevice.findMany({ where: { userId } })) : [];
+  if (devices.length === 0 && phones.length === 0) throw new Error("Turn on notifications on this device first");
   let ok = 0;
+  for (const p of phones) {
+    const r = await native!(p.platform, p.token, { title: "Notifications are working", body: "You will see inspection updates, messages and other activity here.", url: "/me/notification-settings", tag: "push.test" }).catch(() => ({ status: 0, gone: false }));
+    if (r.status >= 200 && r.status < 300) ok += 1;
+    else if (r.gone) await withUser(userId, (tx) => tx.appPushDevice.deleteMany({ where: { id: p.id } }));
+  }
   for (const d of devices) {
-    const r = await send({ endpoint: d.endpoint, p256dh: d.p256dh, auth: d.auth }, { title: "Notifications are working", body: "You will see inspection updates, messages and other activity here.", url: "/me/notification-settings", tag: "push.test" }).catch(() => ({ status: 0 }));
+    const r = await send!({ endpoint: d.endpoint, p256dh: d.p256dh, auth: d.auth }, { title: "Notifications are working", body: "You will see inspection updates, messages and other activity here.", url: "/me/notification-settings", tag: "push.test" }).catch(() => ({ status: 0 }));
     if (r.status >= 200 && r.status < 300) ok += 1;
     else if (r.status === 404 || r.status === 410) await withUser(userId, (tx) => tx.pushSubscription.deleteMany({ where: { id: d.id } }));
   }
-  return { devices: devices.length, delivered: ok };
+  return { devices: devices.length + phones.length, delivered: ok };
 }

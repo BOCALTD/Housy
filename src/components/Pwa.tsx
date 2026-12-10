@@ -1,5 +1,6 @@
 "use client";
 
+import { inApp } from "./AppBridge";
 import { useEffect, useState } from "react";
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
@@ -19,6 +20,7 @@ export function ServiceWorker() {
 export function InstallButton() {
   const [evt, setEvt] = useState<InstallEvent | null>(null);
   useEffect(() => {
+    if (inApp()) return; // already the installed app
     const on = (e: Event) => { e.preventDefault(); setEvt(e as InstallEvent); };
     const done = () => setEvt(null);
     window.addEventListener("beforeinstallprompt", on);

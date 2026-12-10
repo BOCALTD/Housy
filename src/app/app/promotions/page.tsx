@@ -1,3 +1,5 @@
+import { appPlatform } from "@/lib/app-request";
+import { IOS_NO_DIGITAL_SALES } from "@/lib/app-links";
 import { requireMember } from "@/lib/auth";
 import { eligibleListings, myPromoEntries, openCampaigns, readPaymentInstructions } from "@/lib/services/promotions";
 import { tierOf } from "@/lib/services/tiers";
@@ -18,6 +20,7 @@ export default async function PromotionsPage({ searchParams: searchP }: { search
   const searchParams = await searchP;
   const member = await requireMember("listing.manage");
   const [tier, campaigns, entries, instructions, boosts] = await Promise.all([tierOf(member.companyId), openCampaigns(), myPromoEntries(member), readPaymentInstructions(), myBoosts(member)]);
+  const ios = (await appPlatform()) === "ios";
   const now = new Date();
   const boostState = (b: (typeof boosts.boosts)[number]) =>
     b.status === "CANCELLED" ? { pill: "SUSPENDED", label: "Cancelled" }
@@ -50,7 +53,7 @@ export default async function PromotionsPage({ searchParams: searchP }: { search
                 <div className="promo-tags"><PromoRibbon name={c.name} pct={c.maxDiscountPct} theme={c.theme} /><span className="small muted">{formatDate(c.startsOn)} to {formatDate(c.endsOn)}</span></div>
                 {c.tagline ? <p className="small">{c.tagline}</p> : null}
                 <p className="small muted">Up to {c.maxDiscountPct}% off. Fee per property: {fee === 0n ? "free for you" : formatKobo(fee)}.</p>
-                {listings.length === 0 ? <p className="small muted">You have no published property left to add.</p> : (
+                {ios ? <p className="small muted">{IOS_NO_DIGITAL_SALES}</p> : listings.length === 0 ? <p className="small muted">You have no published property left to add.</p> : (
                   <details className="inline"><summary>Add a property</summary>
                     <form action={requestPromoAction} className="stack">
                       <input type="hidden" name="campaignId" value={c.id} />
@@ -67,13 +70,13 @@ export default async function PromotionsPage({ searchParams: searchP }: { search
             );
           })} />
         )}
-        {instructions && !perks.freePromos ? <details className="inline"><summary>Paying by bank transfer</summary><p style={{ whiteSpace: "pre-line" }}>{instructions}</p><p className="small muted">Use the invoice number as the reference. Paying online confirms at once.</p></details> : null}
+        {instructions && !perks.freePromos && !ios ? <details className="inline"><summary>Paying by bank transfer</summary><p style={{ whiteSpace: "pre-line" }}>{instructions}</p><p className="small muted">Use the invoice number as the reference. Paying online confirms at once.</p></details> : null}
       </section>
 
       <section className="card stack" aria-labelledby="boost-h">
         <h2 id="boost-h">Boost a property</h2>
         <p className="muted">A boosted property shows in a &ldquo;Boosted&rdquo; row above search results it matches, and first among the newest, for the days you pay for. It is always labelled &ldquo;Boosted&rdquo; so seekers know.{perks.autoBoost ? " Your Elite plan already lifts your properties; a boost puts one at the very top." : ""}</p>
-        {boosts.perDay <= 0n ? <p className="small muted">Boosts are not on sale at the moment.</p> : boosts.listings.length === 0 ? <p className="small muted">Publish a property to boost it.</p> : (
+        {ios ? <p className="small muted">{IOS_NO_DIGITAL_SALES}</p> : boosts.perDay <= 0n ? <p className="small muted">Boosts are not on sale at the moment.</p> : boosts.listings.length === 0 ? <p className="small muted">Publish a property to boost it.</p> : (
           <details className="inline"><summary>Boost a property from {formatKobo(boosts.perDay)} a day</summary>
             <form action={requestBoostAction} className="stack">
               <div className="fields">

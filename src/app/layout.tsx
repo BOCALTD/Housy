@@ -6,6 +6,7 @@ import { openDuringMaintenance } from "@/lib/site-maintenance-rules";
 import { MaintenanceBanner, MaintenancePage } from "@/components/MaintenanceNotice";
 import { AppToaster, UrlToasts } from "@/components/Toasts";
 import ErrorReporter from "@/components/ErrorReporter";
+import AppBridge from "@/components/AppBridge";
 import { KeepScroll } from "@/components/KeepScroll";
 import "./globals.css";
 import "./polish.css";
@@ -142,6 +143,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <a className="skip-link" href="#main">Skip to main content</a>
         <HydrationFlag />
         <ErrorReporter />
+        <AppBridge signedIn={!!session} />
         <AmountFormat />
         <BootLoader />
         <Suspense fallback={null}><FirstVisitIntro signedIn={!!session} name={PLATFORM_NAME} /></Suspense>

@@ -1,5 +1,6 @@
 "use server";
 
+import { refuseDigitalSaleOnIos } from "@/lib/app-request";
 import { requireMember, requireUser } from "@/lib/auth";
 import { act, str, withNotice } from "@/lib/forms";
 import { baseUrl } from "@/lib/services/delivery";
@@ -26,6 +27,7 @@ async function payerFor(f: From, manage: boolean): Promise<Payer> {
 export async function payPlanAction(form: FormData) {
   const f = fromOf(form);
   return act(backOf(form, f), async () => {
+    await refuseDigitalSaleOnIos();
     const payer = await payerFor(f, true);
     const inv = await createSubscriptionInvoice(payer, str(form, "planId"), undefined, str(form, "promo"), str(form, "cycle") === "yearly" ? "yearly" : "plan", { autoRenew: str(form, "autorenew") === "on" });
     if (inv.status === "PAID") return withNotice(backOf(form, f), "Your code covered the whole price: the plan is on now.");
@@ -43,6 +45,7 @@ export async function payInvoiceAction(form: FormData) {
 }
 
 async function payOrShow(payer: Payer, f: From, invoiceId: string): Promise<string> {
+  await refuseDigitalSaleOnIos();
   if (!(await activePaymentProvider())) return withNotice(`${home(f)}/${invoiceId}`, NO_PROVIDER);
   const r = await startPayment(payer, invoiceId, `${baseUrl()}/billing/return`);
   return r.checkoutUrl;
@@ -60,6 +63,7 @@ export async function cancelPlanAction(form: FormData) {
 export async function startTrialAction(form: FormData) {
   const f = fromOf(form);
   return act(backOf(form, f), async () => {
+    await refuseDigitalSaleOnIos();
     const t = await startTrial(await payerFor(f, true), str(form, "planId"));
     return withNotice(backOf(form, f), `Your ${t.days}-day ${t.plan} trial has started. Everything in the plan is on now.`);
   });

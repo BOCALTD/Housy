@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PLATFORM_NAME } from "@/lib/labels";
 import { Logo } from "./Logo";
 import { InstallButton } from "./Pwa";
+import { envNow } from "@/lib/runtime-env";
 
 const COLS: { title: string; links: [string, string][] }[] = [
   { title: "Explore", links: [["/?purpose=SALE", "Buy property"], ["/?purpose=RENT", "Rent property"], ["/?purpose=LEASE", "Lease property"], ["/map", "Map search"], ["/flatmates", "Find a flatmate"], ["/reels", "Property reels"], ["/completed", "Recently completed"], ["/compare", "Compare properties"], ["/calculators", "Property calculators"], ["/market", "Market prices"]] },
@@ -13,6 +14,9 @@ const COLS: { title: string; links: [string, string][] }[] = [
 
 export function SiteFooter() {
   const year = new Date().getFullYear();
+  // The store pages, once the apps are published (Admin → Connections → Phone apps). Hidden inside the apps themselves.
+  const env = envNow();
+  const stores = [env.APP_PLAY_URL && { href: env.APP_PLAY_URL, small: "Get it on", big: "Google Play" }, env.APP_STORE_URL && { href: env.APP_STORE_URL, small: "Download on the", big: "App Store" }].filter(Boolean) as { href: string; small: string; big: string }[];
   return (
     <footer className="site-footer">
       <div className="wrap">
@@ -21,6 +25,16 @@ export function SiteFooter() {
             <strong><Logo height={36} tone="light" /></strong>
             <p>Find property from verified companies and agents, check before you pay, and manage property portfolios in one place.</p>
             <InstallButton />
+            {stores.length ? (
+              <div className="get-app" aria-label="Get the Housy app">
+                {stores.map((st) => (
+                  <a key={st.big} className="store-btn" href={st.href} target="_blank" rel="noopener noreferrer">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5" /><path d="M10.5 18.5h3" /></svg>
+                    <span><small>{st.small}</small><b>{st.big}</b></span>
+                  </a>
+                ))}
+              </div>
+            ) : null}
           </div>
           {COLS.map((c) => (
             <nav key={c.title} aria-label={c.title}>

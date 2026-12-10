@@ -17,7 +17,7 @@ import { openSecret, sealSecret } from "./totp";
 
 export type Kind = "text" | "secret" | "email" | "url" | "number" | "bool" | "select" | "textarea";
 export type Managed = { name: string; label: string; group: Group; kind: Kind; hint?: string; options?: [string, string][]; check?: (v: string) => string | null; placeholder?: string };
-export type Group = "email" | "contact" | "ai" | "identity" | "push" | "maps" | "google" | "verification" | "crypto" | "security";
+export type Group = "email" | "contact" | "ai" | "identity" | "push" | "app" | "maps" | "google" | "verification" | "crypto" | "security";
 
 const emailOk = (v: string) => (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) ? null : "Enter an email address");
 const fromOk = (v: string) => (/^([^<>]{1,80}<)?[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+>?$/.test(v.trim()) ? null : "Enter the sender as name@yourdomain.com, or Housy <name@yourdomain.com>");
@@ -54,6 +54,17 @@ export const MANAGED: Managed[] = [
   { name: "VAPID_PUBLIC_KEY", label: "Public key", group: "push", kind: "text" },
   { name: "VAPID_PRIVATE_KEY", label: "Private key", group: "push", kind: "secret" },
   { name: "VAPID_SUBJECT", label: "Contact for push services", group: "push", kind: "text", check: (v) => (/^(mailto:[^@\s]+@[^@\s]+|https:\/\/\S+)$/.test(v) ? null : "Enter mailto:you@yourdomain.com or an https:// address") },
+  // Phone apps (Android and iPhone)
+  { name: "APP_ANDROID_PACKAGE", label: "Android package name", group: "app", kind: "text", placeholder: "com.housy.app", check: (v) => (/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(v) ? null : "Enter the package name, such as com.housy.app"), hint: "The appId in mobile/app.config.json." },
+  { name: "APP_ANDROID_SHA256", label: "Android signing fingerprints", group: "app", kind: "textarea", hint: "From Play Console: Test and release, App integrity, App signing, SHA-256 certificate fingerprint. Add the upload key's too, separated by commas. Lets links to this site open in the app." , check: (v) => (v.split(/[\s,]+/).filter(Boolean).every((x) => /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/i.test(x)) ? null : "Paste SHA-256 fingerprints like AB:CD:…, separated by commas") },
+  { name: "APP_IOS_BUNDLE_ID", label: "iPhone bundle ID", group: "app", kind: "text", placeholder: "com.housy.app", check: (v) => (/^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(v) ? null : "Enter the bundle ID, such as com.housy.app") },
+  { name: "APP_IOS_TEAM_ID", label: "Apple Team ID", group: "app", kind: "text", check: (v) => (/^[A-Z0-9]{10}$/.test(v) ? null : "Enter the 10-character Team ID from your Apple Developer account") },
+  { name: "FCM_SERVICE_ACCOUNT", label: "Firebase service account (Android notifications)", group: "app", kind: "secret", hint: "Firebase console: Project settings, Service accounts, Generate new private key. Paste the whole file's contents." },
+  { name: "APNS_KEY", label: "Apple push key (.p8 file contents)", group: "app", kind: "secret", hint: "Apple Developer: Certificates, Identifiers & Profiles, Keys, a key with Apple Push Notifications service. Paste the whole file, including the BEGIN and END lines." },
+  { name: "APNS_KEY_ID", label: "Apple push key ID", group: "app", kind: "text", check: (v) => (/^[A-Z0-9]{10}$/.test(v) ? null : "Enter the 10-character Key ID") },
+  { name: "APNS_ENVIRONMENT", label: "Apple push environment", group: "app", kind: "select", options: [["", "Production (App Store and TestFlight)"], ["sandbox", "Development (builds from Xcode)"]] },
+  { name: "APP_PLAY_URL", label: "Google Play page (once published)", group: "app", kind: "url", check: httpsOk, placeholder: "https://play.google.com/store/apps/details?id=com.housy.app" },
+  { name: "APP_STORE_URL", label: "App Store page (once published)", group: "app", kind: "url", check: httpsOk, placeholder: "https://apps.apple.com/app/id…" },
   // Maps and routing
   { name: "NEXT_PUBLIC_MAP_TILES", label: "Map tiles", group: "maps", kind: "url", check: tilesOk, placeholder: "https://api.maptiler.com/maps/streets-v2/{z}/{x}/{y}.png?key=…" },
   { name: "NEXT_PUBLIC_MAP_ATTRIBUTION", label: "Map credit", group: "maps", kind: "text", placeholder: "© MapTiler © OpenStreetMap contributors" },
@@ -92,6 +103,7 @@ export const GROUPS: Record<Group, { title: string; intro: string }> = {
   ai: { title: "AI assistant", intro: "Optional. Without a key, every feature uses the built-in rules." },
   identity: { title: "Identity checks", intro: "Optional. With keys, NIN, company registration and tax numbers people agree to are checked against the official record automatically; without, a person checks them." },
   push: { title: "Push notifications", intro: "Notices on phones and computers. Make keys once and keep them: changing them makes every device turn notifications on again." },
+  app: { title: "Phone apps", intro: "For the Android and iPhone apps: the details that let links open in the app, and the keys that send notifications to the apps. The website works without them." },
   maps: { title: "Maps and nearby places", intro: "Without a tile provider, OpenStreetMap's public tiles are used, which are for testing and light use only." },
   google: { title: "Google", intro: "Optional." },
   verification: { title: "Verification suggestions", intro: "When people are reminded to verify properties." },
@@ -175,7 +187,7 @@ export async function saveManaged(adminId: string, group: Group, values: Record<
     if (m.kind === "secret" && !v) { if (clear.includes(m.name) && saved[m.name]) changes.push([m.name, ""]); continue; }
     if (v && m.check) { const err = m.check(v); if (err) throw new Error(`${m.label}: ${err}`); }
     if (m.kind === "select" && m.options && !m.options.some(([o]) => o === v)) throw new Error(`${m.label}: choose one of the options`);
-    if (v.length > 2000) throw new Error(`${m.label} is too long`);
+    if (v.length > (m.kind === "secret" ? 8000 : 2000)) throw new Error(`${m.label} is too long`);
     if ((saved[m.name] ?? "") !== v) changes.push([m.name, v]);
   }
   if (group === "email") checkEmailGroup({ ...saved, ...Object.fromEntries(changes) });

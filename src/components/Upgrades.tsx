@@ -1,3 +1,5 @@
+import { appPlatform } from "@/lib/app-request";
+import { IOS_NO_DIGITAL_SALES } from "@/lib/app-links";
 import Link from "next/link";
 import { allPlans, payerRegion, previewPromo, type Payer } from "@/lib/services/billing";
 import { onlineProviderFor } from "@/lib/services/platform-config";
@@ -22,7 +24,10 @@ type AddOn = { title: string; body: string; href: string; cta: string };
  * plans side by side, and the add-ons paid for separately (promoting listings, advertising, a verified badge).
  * People in a company who cannot buy see the same page with "ask your administrator" in place of the buttons.
  */
-export async function UpgradesHub({ payer, from, mayBuy, code, cycle = "plan" }: { payer: Payer; from: "me" | "app"; mayBuy: boolean; code: string; cycle?: "plan" | "yearly" }) {
+export async function UpgradesHub({ payer, from, mayBuy: allowed, code, cycle = "plan" }: { payer: Payer; from: "me" | "app"; mayBuy: boolean; code: string; cycle?: "plan" | "yearly" }) {
+  // Not sold inside the iPhone app (Apple's rule for digital services); the plans are still shown.
+  const ios = (await appPlatform()) === "ios";
+  const mayBuy = allowed && !ios;
   const [plan, plans, trials, region, yearlyMonths] = await Promise.all([
     payer.companyId ? companySubscription(payer.companyId, payer.userId) : mySubscription(payer.userId),
     allPlans(payer.companyId ? ["COMPANY"] : ["SEEKER", "AGENT"]),
@@ -57,7 +62,7 @@ export async function UpgradesHub({ payer, from, mayBuy, code, cycle = "plan" }:
         <p className="small"><Link href={`${base}/billing`}>Invoices and payments</Link></p>
       </section>
 
-      {!mayBuy ? <p className="flash" role="status">Only the company administrator can choose a plan or start a trial. Ask them if you need a feature below.</p> : null}
+      {ios ? <p className="flash" role="status">{IOS_NO_DIGITAL_SALES}</p> : !mayBuy ? <p className="flash" role="status">Only the company administrator can choose a plan or start a trial. Ask them if you need a feature below.</p> : null}
 
       {mayBuy ? (
         <section className="card stack" aria-labelledby="up-code">

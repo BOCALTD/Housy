@@ -937,7 +937,7 @@ body:has(.rf-page) .site-footer, body:has(.rf-page) .back-to-top { display: none
 .rf-rail { bottom: calc(16px + env(safe-area-inset-bottom)); gap: 6px; }
 .rf-info { bottom: calc(18px + env(safe-area-inset-bottom)); }
 @media (max-width: 380px) { .rf-head .mode-switch { gap: 10px; } .rf-head .mode-switch a { font-size: 15px; } }
-@media (max-height: 700px) {
+@media (max-height: 780px) {
   .rf-rail { gap: 0; }
   .rf-act { min-height: 48px; padding: 2px 0; }
   .rf-act svg { width: 24px; height: 24px; }

@@ -136,6 +136,8 @@ test("no route hands out data without checking who is asking", () => {
     "app/api/v1/listings/route.ts": "published listings only; read-only; rate limited",
     "app/api/v1/listings/[ref]/route.ts": "one published listing; read-only; rate limited",
     "app/api/v1/openapi/route.ts": "the public description of the API",
+    "app/api/app/aasa/route.ts": "Apple's app-site association file: the app's Team ID and bundle ID, public by design so links open in the iPhone app",
+    "app/api/app/assetlinks/route.ts": "Android's Digital Asset Links file: the app's package name and signing fingerprints, public by design so links open in the Android app",
     "app/api/map/listings/route.ts": "published listings only, at positions blurred to about a kilometre; read-only; rate limited",
     "app/api/map/places/route.ts": "place names and the centres of cities with published listings; read-only; rate limited",
     "app/provider/logo/[id]/route.ts": "a verification provider's logo, shown publicly with its name; nothing else about the provider",

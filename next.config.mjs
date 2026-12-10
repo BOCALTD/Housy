@@ -44,6 +44,14 @@ const nextConfig = {
   experimental: {
     serverActions: { bodySizeLimit: "4.5mb" },
   },
+  // The files that tie the phone apps to this site are served from routes, built from Admin → Connections → Phone apps.
+  async rewrites() {
+    return [
+      { source: "/.well-known/assetlinks.json", destination: "/api/app/assetlinks" },
+      { source: "/.well-known/apple-app-site-association", destination: "/api/app/aasa" },
+      { source: "/apple-app-site-association", destination: "/api/app/aasa" },
+    ];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

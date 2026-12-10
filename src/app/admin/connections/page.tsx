@@ -11,7 +11,7 @@ import { makePushKeysAction, saveConnectionsAction, testEmailAction } from "./ac
 export const metadata = { title: "Connections" };
 export const dynamic = "force-dynamic";
 
-const ORDER: Group[] = ["email", "contact", "push", "maps", "identity", "ai", "google", "verification", "security"];
+const ORDER: Group[] = ["email", "contact", "push", "app", "maps", "identity", "ai", "google", "verification", "security"];
 
 function Input({ f }: { f: AdminField }) {
   if (f.server) return <p className="small"><span className="pill">Set on the server</span> <span className="muted">{f.kind === "secret" ? f.tail : f.value || "(set)"}. To change it here, remove it from the server&apos;s settings file first.</span></p>;
@@ -36,6 +36,7 @@ export default async function ConnectionsPage({ searchParams: spP }: { searchPar
     email: mail ? [`Connected (${mail.name === "smtp" ? "SMTP" : "Resend"})`, "ok"] : ["Not connected", "warn"],
     contact: env.SUPPORT_EMAIL && env.LEGAL_ENTITY_NAME ? ["Set", "ok"] : ["Incomplete", "warn"],
     push: vapidFromEnv(env) ? ["Keys set", "ok"] : ["No keys", "warn"],
+    app: [[env.FCM_SERVICE_ACCOUNT ? "Android notifications" : "", env.APNS_KEY && env.APNS_KEY_ID && env.APP_IOS_TEAM_ID ? "iPhone notifications" : ""].filter(Boolean).join(" and ") || "Not set up", env.FCM_SERVICE_ACCOUNT || env.APNS_KEY ? "ok" : ""],
     maps: env.NEXT_PUBLIC_MAP_TILES ? ["Provider set", "ok"] : ["Public tiles (testing only)", "warn"],
     identity: identityProviders(env).length ? [identityProviders(env).map((p) => p.name).join(", "), "ok"] : ["By hand", ""],
     ai: configuredAi(env) ? ["Connected", "ok"] : ["Built-in rules", ""],
